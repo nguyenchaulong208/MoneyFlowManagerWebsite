@@ -83,30 +83,58 @@
                    </div>
 
                    <article class="balance-card">
-                     <div class="balance-top">
-                       <div><p class="balance-label">TÀI SẢN RÒNG</p><p class="balance-caption">Tổng tài sản sau khi trừ các khoản nợ</p></div>
-                       <span class="balance-icon">↗</span>
-                     </div>
-                     <strong id="netWorth" class="balance-value">0 ₫</strong>
-                     <div class="balance-footer">
-                       <div><span class="balance-dot"></span><p>Khả dụng</p><strong id="availableValue">0 ₫</strong></div>
-                       <div class="balance-divider"></div>
-                       <div><span class="balance-dot muted"></span><p>Nợ phải trả</p><strong id="debtValue">0 ₫</strong></div>
-                     </div>
-                   </article>
+                       <div class="balance-top">
+                         <div><p class="balance-label">TÀI SẢN RÒNG</p><p class="balance-caption">Tổng tài sản sau khi trừ các khoản nợ</p></div>
+                         <span class="balance-icon">↗</span>
+                       </div>
+                       <strong id="netWorth" class="balance-value">0 ₫</strong>
+                       <div class="balance-footer">
+                         <div class="balance-item">
+                           <span class="balance-dot" style="background:#c1e3bd"></span>
+                           <p>Tiền mặt</p>
+                           <strong id="cashValue">0 ₫</strong>
+                         </div>
+                         <div class="balance-divider"></div>
+                         <div class="balance-item">
+                           <span class="balance-dot muted"></span>
+                           <p>Chuyển khoản</p>
+                           <strong id="bankValue">0 ₫</strong>
+                         </div>
+                         <div class="balance-divider"></div>
+                         <div class="balance-item">
+                           <span class="balance-dot muted"></span>
+                           <p>Nợ phải trả</p>
+                           <strong id="debtValue">0 ₫</strong>
+                         </div>
+                       </div>
+                     </article>
 
-                   <article class="overview-assets-card">
-                     <div class="overview-assets-totals">
-                       <div><p>TỔNG GIÁ TRỊ TÀI SẢN</p><strong id="overviewAssetTotal">0 ₫</strong></div>
-                       <div><p>TÀI SẢN THANH KHOẢN</p><strong id="overviewLiquidTotal">0 ₫</strong></div>
-                     </div>
-                     <div class="liquid-assets-heading">
-                       <div><h2>Tài sản thanh khoản</h2><p>Được xác định theo loại tài sản bạn cấu hình.</p></div>
-                       <button class="text-button" id="toggleLiquidAssets" type="button" aria-expanded="false" hidden>Xem thêm</button>
-                     </div>
-                     <div class="liquid-assets-list" id="liquidAssetsList"></div>
-                     <button class="secondary-button load-more-button" id="loadMoreLiquidAssets" type="button" hidden>Tải thêm tài sản thanh khoản</button>
-                   </article>
+                     <article class="assets-kpi-card">
+                       <div class="assets-kpi-heading">
+                         <div><p class="balance-label">Tổng giá trị tài sản</p><p class="balance-caption">Cổ phiếu, trái phiếu, ngoại hối, vàng, kim cương, bạc</p></div>
+                         <span class="balance-icon">▤</span>
+                       </div>
+                       <strong id="overviewAssetTotal" class="balance-value">0 ₫</strong>
+                       <div class="asset-breakdown">
+                         <div><span class="asset-type">Đầu tư chứng khoán</span><strong id="investmentValue">0 ₫</strong></div>
+                         <div><span class="asset-type">Đầu tư ngoại hối</span><strong id="forexValue">0 ₫</strong></div>
+                         <div><span class="asset-type">Trang sức</span><strong id="jewelryValue">0 ₫</strong></div>
+                         <div><span class="asset-type">Tổng tài sản</span><strong id="totalAssetsValue">0 ₫</strong></div>
+                       </div>
+                     </article>
+
+                     <article class="liabilities-kpi-card">
+                       <div class="assets-kpi-heading">
+                         <div><p class="balance-label">Nợ phải trả</p><p class="balance-caption">Thẻ tín dụng, khoản vay, nghĩa vụ khác</p></div>
+                         <span class="balance-icon">▤</span>
+                       </div>
+                       <strong id="totalDebt" class="balance-value">0 ₫</strong>
+                       <div class="liability-breakdown">
+                         <div><span class="liability-type">Thẻ tín dụng</span><strong id="creditCardDebt">0 ₫</strong></div>
+                         <div><span class="liability-type">Khoản vay</span><strong id="loanDebt">0 ₫</strong></div>
+                         <div><span class="liability-type">Tổng nợ</span><strong id="liabilitiesTotal">0 ₫</strong></div>
+                       </div>
+                     </article>
 
                    <div class="section-heading">
                      <div><h2>Dòng tiền tháng này</h2><p id="monthLabel"></p></div>
@@ -196,16 +224,19 @@
         <label>SỐ TIỀN<input id="amountInput" name="amount" inputmode="numeric" placeholder="0" required /></label>
         <div id="transactionFields">
           <label>DANH MỤC<select id="categoryInput"></select></label>
-          <label>GHI CHÚ<input id="noteInput" placeholder="Ví dụ: cà phê sáng" /></label>
-          <label>TÌM TÀI KHOẢN<input id="linkedBalanceSearch" autocomplete="off" placeholder="Nhập ít nhất 2 ký tự" /></label>
-          <label>TÀI KHOẢN LIÊN KẾT<select id="linkedBalanceInput"><option value="">Không liên kết</option></select></label>
-          <label>ẢNH HƯỞNG SỐ DƯ<select id="balanceEffectInput"><option value="increase">Tăng số dư</option><option value="decrease">Giảm số dư</option></select></label>
-          <label>PHÂN LOẠI BIẾN ĐỘNG<select id="balanceMovementTypeInput"><option value="transaction">Giao dịch</option><option value="purchase">Mua tài sản</option><option value="transfer">Chuyển khoản</option><option value="repayment">Trả nợ</option><option value="borrowing">Vay mới</option></select></label>
-          <label>TÌM TÀI KHOẢN THỨ HAI<input id="linkedBalanceSearch2" autocomplete="off" placeholder="Tùy chọn · nhập ít nhất 2 ký tự" /></label>
-          <label>TÀI KHOẢN THỨ HAI<select id="linkedBalanceInput2"><option value="">Không liên kết</option></select></label>
-          <label>ẢNH HƯỞNG THỨ HAI<select id="balanceEffectInput2"><option value="increase">Tăng số dư</option><option value="decrease">Giảm số dư</option></select></label>
-          <label>PHÂN LOẠI THỨ HAI<select id="balanceMovementTypeInput2"><option value="transaction">Giao dịch</option><option value="purchase">Mua tài sản</option><option value="transfer">Chuyển khoản</option><option value="repayment">Trả nợ</option><option value="borrowing">Vay mới</option></select></label>
-          <small class="form-help">Chỉ khoản mục được liên kết mới thay đổi số dư. Hai liên kết cho phép ghi nhận đồng thời hai vế, như mua tài sản hoặc trả nợ.</small>
+          <label>GHI CHÚ<input id="noteInput" placeholder="Nội dung giao dịch" /></label>
+          <label>HÌNH THỨC<select id="paymentMethodInput">
+            <option value="cash">Tiền mặt</option>
+            <option value="bank">Chuyển khoản</option>
+          </select></label>
+          <label id="expenseTargetLabel" style="display:none;">PHÂN LOẠI CHI<select id="expenseTarget">
+            <option value="none">Không gán</option>
+            <option value="debt">Trả nợ</option>
+            <option value="asset">Mua tài sản</option>
+          </select></label>
+          <label id="debtTargetLabel" style="display:none;">CHỌN KHOẢN PHẢI TRẢ <select id="targetAccountSelect"><option value="">Chọn khoản nợ</option></select></label>
+          <label id="assetTargetLabel" style="display:none;">CHỌN TÀI SẢN <select id="targetAssetSelect"><option value="">Chọn tài sản</option></select></label>
+          <small class="form-help">Chỉ khi chọn "Trả nợ" hoặc "Mua tài sản" sẽ liên kết với khoản mục.</small>
         </div>
         <div id="assetFields" hidden><label>TÊN KHOẢN MỤC<input id="nameInput" placeholder="Ví dụ: Tiết kiệm ngân hàng" /></label><label>LOẠI TÀI SẢN<select id="assetKindInput"></select></label></div>
         <div id="debtFields" hidden><label>TÊN KHOẢN MỤC<input id="debtNameInput" placeholder="Ví dụ: Thẻ tín dụng" /></label><label>LOẠI KHOẢN PHẢI TRẢ<select id="debtKindInput"></select></label><label>NGÀY ĐẾN HẠN (TÙY CHỌN)<input id="dueDateInput" type="date" /></label></div>
