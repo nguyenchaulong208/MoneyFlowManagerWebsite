@@ -364,6 +364,8 @@ begin
   if p_type is not null and p_type not in ('income', 'expense') then raise exception 'Type must be income or expense'; end if;
   return query
   select tx.id, tx.type, tx.amount, tx.category, tx.note, tx.date,
+    tx.payment_method,
+    tx.expense_target, tx.target_debt_id, tx.target_asset_id,
     tx.linked_asset_id, tx.linked_debt_id, tx.balance_effect,
     tx.linked_asset_id_2, tx.linked_debt_id_2, tx.balance_effect_2,
     tx.balance_movement_type, tx.balance_movement_type_2,

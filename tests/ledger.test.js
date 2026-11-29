@@ -231,3 +231,26 @@ test('migration parity check detects balance drift and missing linked transactio
   assert.match(completionMigration, /get_space_financial_summary_v2/i);
   assert.match(readme, /ledger-parity\.sql/i);
 });
+
+test('list_space_transactions SELECT matches its declared return type', () => {
+  const migrations = [
+    'supabase/migrations/20261127010000_account_movement_ledger.sql',
+    'supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql',
+  ];
+  for (const file of migrations) {
+    const sql = read(file);
+    const fn = sql.match(/create function public\.list_space_transactions\([\s\S]*?\nend;\s*\$\$;/);
+    assert.ok(fn, `${file} must define list_space_transactions`);
+    const returns = fn[0].match(/returns table \(([\s\S]*?)\)\s*language/i);
+    assert.ok(returns, `${file} must declare returns table`);
+    const declared = splitTopLevelSqlList(returns[1]);
+    const query = fn[0].match(/return query\s+select ([\s\S]*?)\s+from /i);
+    assert.ok(query, `${file} must contain a return query select`);
+    const selected = splitTopLevelSqlList(query[1]);
+    assert.equal(
+      selected.length,
+      declared.length,
+      `${file}: SELECT returns ${selected.length} columns but RETURNS TABLE declares ${declared.length}`,
+    );
+  }
+});
