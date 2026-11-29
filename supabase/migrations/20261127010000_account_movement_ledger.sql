@@ -56,7 +56,11 @@ as $$
   insert into public.space_finance_types (space_id, account_kind, code, label, is_liquid)
   values
     (p_space_id, 'asset', 'cash', 'Tiền mặt & tiền gửi', true),
-    (p_space_id, 'asset', 'investment', 'Đầu tư', false),
+    (p_space_id, 'asset', 'bank', 'Tiền gửi & ngân hàng', true),
+    (p_space_id, 'asset', 'securities', 'Đầu tư chứng khoán', false),
+    (p_space_id, 'asset', 'forex', 'Đầu tư ngoại hối', false),
+    (p_space_id, 'asset', 'jewelry', 'Trang sức', false),
+    (p_space_id, 'asset', 'investment', 'Đầu tư chung', false),
     (p_space_id, 'asset', 'property', 'Bất động sản', false),
     (p_space_id, 'asset', 'business', 'Kinh doanh', false),
     (p_space_id, 'asset', 'other', 'Tài sản khác', false),
@@ -341,6 +345,8 @@ create function public.list_space_transactions(
 )
 returns table (
   id text, type text, amount bigint, category text, note text, date timestamptz,
+  payment_method text,
+  expense_target text, target_debt_id text, target_asset_id text,
   linked_asset_id text, linked_debt_id text, balance_effect text,
   linked_asset_id_2 text, linked_debt_id_2 text, balance_effect_2 text,
   balance_movement_type text, balance_movement_type_2 text,
