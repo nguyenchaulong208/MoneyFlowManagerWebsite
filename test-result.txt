@@ -1,0 +1,6 @@
+
+> money-flow-manager@1.0.0 test
+> node --test
+
+✔ real ledger triggers reverse linked transaction edits and deletes; unlinked rows do nothing (1686.9542ms)
+✔ paired purchase and transfer legs preserve total assets and count purchases once (1250.3079ms)
