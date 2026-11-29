@@ -11,6 +11,7 @@ const completionMigration = read('supabase/migrations/20261127120000_finance_das
 const parityCheck = read('supabase/verification/ledger-parity.sql');
 const app = read('app.js');
 const html = read('index.html');
+const styles = read('styles.css');
 const readme = read('README.md');
 
 function splitTopLevelSqlList(sql) {
@@ -177,6 +178,11 @@ test('restore preserves archived accounts and imported movement history without 
 });
 
 test('overview shows server totals and asset breakdown KPIs', () => {
+  assert.match(html, /class="stat-card cashflow-card"/);
+  assert.doesNotMatch(html, /class="stat-card net-card"/);
+  assert.match(html, /class="overview-wealth-grid">[\s\S]*<article class="assets-kpi-card">[\s\S]*<article class="liabilities-kpi-card">[\s\S]*<\/div>/);
+  assert.match(styles, /\.primary-button, \.secondary-button\s*\{/);
+  assert.match(styles, /\.overview-wealth-grid\s*\{/);
   assert.match(html, /id="cashValue"/);
   assert.match(html, /id="bankValue"/);
   assert.match(html, /id="overviewAssetTotal"/);
