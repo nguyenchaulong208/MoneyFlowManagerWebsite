@@ -176,11 +176,18 @@ test('restore preserves archived accounts and imported movement history without 
   assert.match(readme, /bản sao lưu v2 bao gồm/i);
 });
 
-test('overview shows server totals and paginates configurable liquid assets in a bounded list', () => {
-  assert.match(html, /id="availableValue"/);
+test('overview shows server totals and asset breakdown KPIs', () => {
+  assert.match(html, /id="cashValue"/);
+  assert.match(html, /id="bankValue"/);
   assert.match(html, /id="overviewAssetTotal"/);
-  assert.match(html, /id="overviewLiquidTotal"/);
-  assert.match(html, /id="toggleLiquidAssets"/);
+  assert.match(html, /id="investmentValue"/);
+  assert.match(html, /id="forexValue"/);
+  assert.match(html, /id="jewelryValue"/);
+  assert.match(html, /id="totalAssetsValue"/);
+  assert.match(html, /id="totalDebt"/);
+  assert.match(html, /id="creditCardDebt"/);
+  assert.match(html, /id="loanDebt"/);
+  assert.match(html, /id="liabilitiesTotal"/);
   assert.match(app, /rpcWithName\('list_space_liquid_assets'/);
   assert.match(app, /fetchTransactionPage\(spaceId, null, 'all', 4\)/);
   assert.match(app, /data\.summary\.liquid_assets_value/);
@@ -188,8 +195,6 @@ test('overview shows server totals and paginates configurable liquid assets in a
   assert.match(completionMigration, /finance_type\.is_liquid/);
   assert.match(completionMigration, /\(item\.created_at, item\.id\) < \(p_before_created_at, p_before_id\)/i);
   assert.match(completionMigration, /where item\.space_id = p_space_id/i);
-  assert.match(read('styles.css'), /\.liquid-assets-list\.expanded\s*\{\s*overflow-y:\s*auto/s);
-  assert.match(read('styles.css'), /\.liquid-assets-list\s*\{\s*max-height:\s*240px/s);
 });
 
 test('report cards label current balances, reporting period, and formula semantics', () => {
