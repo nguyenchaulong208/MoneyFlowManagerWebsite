@@ -152,7 +152,7 @@
     };
   }
 
-  function transactionRow(item, deletable = true) {
+  function transactionRow(item, { deletable = true } = {}) {
     const positive = item.type === 'income';
     const date = new Date(item.date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
     const targetName = item.expenseTarget === 'debt'
@@ -195,7 +195,7 @@
     $('#savingsRate').textContent = formatRatio(data.summary.savings_rate);
     const savings = data.summary.savings_rate ?? 0;
     $('#savingsBar').style.width = savings > 0 ? Math.max(savings * 100, savings ? 4 : 0) + '%' : '0';
-    $('#recentTransactions').innerHTML = data.recentTransactions.length ? data.recentTransactions.slice(0, 4).map((item) => transactionRow(item, false)).join('') : empty('Bắt đầu ghi dòng tiền', 'Giao dịch đầu tiên sẽ xuất hiện ở đây. Dữ liệu được lưu riêng cho bạn.');
+    $('#recentTransactions').innerHTML = data.recentTransactions.length ? data.recentTransactions.slice(0, 4).map((item) => transactionRow(item, { deletable: false })).join('') : empty('Bắt đầu ghi dòng tiền', 'Giao dịch đầu tiên sẽ xuất hiện ở đây. Dữ liệu được lưu riêng cho bạn.');
   }
 
   function renderTransactions() {
@@ -208,7 +208,7 @@
     $('#filteredSum').textContent = (sum >= 0 ? '+' : '−') + formatMoney(Math.abs(sum));
     $('#filteredSum').style.color = sum >= 0 ? 'var(--primary)' : 'var(--danger)';
     $('#transactionList').innerHTML = data.transactions.length
-      ? data.transactions.map(transactionRow).join('')
+      ? data.transactions.map((item) => transactionRow(item)).join('')
       : empty(filter === 'all' ? 'Chưa có giao dịch' : `Chưa có ${filter === 'income' ? 'thu nhập' : 'chi tiêu'}`, 'Thêm khoản đầu tiên để bắt đầu theo dõi dòng tiền.');
     $('#loadMoreTransactions').hidden = !data.hasMoreTransactions;
     $('#deleteHint').hidden = count === 0;
