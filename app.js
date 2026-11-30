@@ -175,25 +175,18 @@
   function renderOverview() {
     const t = totals();
     const now = new Date();
-    const sumTypes = (items, keywords) => (Array.isArray(items) ? items : []).reduce((total, entry) => {
-      const label = String(entry.type || '').toLocaleLowerCase('vi');
-      return keywords.some((keyword) => label.includes(keyword)) ? total + (entry.amount || 0) : total;
-    }, 0);
-    const assetRows = data.summary.assets_by_type;
-    const liabilityRows = data.summary.liabilities_by_type;
+    const renderBalanceBreakdown = (items, totalLabel, total) => [
+      ...(Array.isArray(items) ? items : []).map((item) => `<div><span>${escapeHtml(item.type)}</span><strong>${formatMoney(item.amount)}</strong></div>`),
+      `<div class="breakdown-total"><span>${escapeHtml(totalLabel)}</span><strong>${formatMoney(total)}</strong></div>`,
+    ].join('');
     $('#netWorth').textContent = formatMoney(t.netWorth);
-    $('#cashValue').textContent = formatMoney(sumTypes(assetRows, ['tiền mặt', 'cash']) || t.cashValue);
-    $('#bankValue').textContent = formatMoney(sumTypes(assetRows, ['ngân hàng', 'tiền gửi', 'bank']));
+    $('#cashValue').textContent = formatMoney(data.summary.liquid_assets_value);
+    $('#bankValue').textContent = formatMoney(Math.max(0, t.assetsValue - data.summary.liquid_assets_value));
     $('#debtValue').textContent = formatMoney(t.debtsValue);
     $('#overviewAssetTotal').textContent = formatMoney(t.assetsValue);
-    $('#investmentValue').textContent = formatMoney(sumTypes(assetRows, ['chứng khoán', 'securities']));
-    $('#forexValue').textContent = formatMoney(sumTypes(assetRows, ['ngoại hối', 'forex']));
-    $('#jewelryValue').textContent = formatMoney(sumTypes(assetRows, ['trang sức', 'jewelry']));
-    $('#totalAssetsValue').textContent = formatMoney(t.assetsValue);
+    $('#assetTypeBreakdown').innerHTML = renderBalanceBreakdown(data.summary.assets_by_type, 'Tổng tài sản', t.assetsValue);
     $('#totalDebt').textContent = formatMoney(t.debtsValue);
-    $('#creditCardDebt').textContent = formatMoney(sumTypes(liabilityRows, ['thẻ', 'credit']));
-    $('#loanDebt').textContent = formatMoney(sumTypes(liabilityRows, ['vay', 'loan']));
-    $('#liabilitiesTotal').textContent = formatMoney(t.debtsValue);
+    $('#liabilityTypeBreakdown').innerHTML = renderBalanceBreakdown(data.summary.liabilities_by_type, 'Tổng nợ', t.debtsValue);
     $('#monthLabel').textContent = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(now);
     $('#todayLabel').textContent = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
     $('#monthIncome').textContent = compactMoney(data.summary.month_income);
@@ -358,7 +351,8 @@
         <option value="income" ${category.type === 'income' ? 'selected' : ''}>Thu nhập</option>
       </select>
       ${category.is_archived ? '<small>Đã lưu trữ</small>' : ''}
-      ${category.is_archived ? '' : `<button type="button" data-save-category="${escapeHtml(category.id)}">Lưu thay đổi</button><button type="button" data-archive-category="${escapeHtml(category.id)}">Lưu trữ</button>`}
+      ${category.is_archived ? '' : `<button type="button" data-save-category="${escapeHtml(category.id)}">Lưu thay đổi</button>`}
+      <button type="button" data-remove-category="${escapeHtml(category.id)}">Xóa</button>
     </div>`).join('') || '<p class="hint">Chưa có danh mục.</p>';
   }
 
@@ -367,7 +361,8 @@
       <input class="manager-label" data-finance-type-label="${escapeHtml(type.id)}" value="${escapeHtml(type.label)}" maxlength="60" aria-label="Tên loại tài khoản" ${type.is_archived ? 'disabled' : ''} />
       <small>${type.account_kind === 'asset' ? 'Tài sản' : 'Khoản phải trả'}${type.is_liquid ? ' · Thanh khoản' : ''}${type.is_archived ? ' · Đã lưu trữ' : ''}</small>
       ${type.account_kind === 'asset' && !type.is_archived ? `<label class="liquid-toggle"><input type="checkbox" data-finance-type-liquid="${escapeHtml(type.id)}" ${type.is_liquid ? 'checked' : ''} /> Thanh khoản</label>` : ''}
-      ${type.is_archived ? '' : `<button type="button" data-save-finance-type="${escapeHtml(type.id)}">Lưu thay đổi</button><button type="button" data-archive-finance-type="${escapeHtml(type.id)}">Lưu trữ</button>`}
+      ${type.is_archived ? '' : `<button type="button" data-save-finance-type="${escapeHtml(type.id)}">Lưu thay đổi</button>`}
+      <button type="button" data-remove-finance-type="${escapeHtml(type.id)}">Xóa</button>
     </div>`).join('') || '<p class="hint">Chưa có loại tài khoản.</p>';
   }
 
@@ -1152,6 +1147,7 @@
     $('#dueDateInput').value = '';
     $('#paymentMethodInput').value = 'cash';
     $('#expenseTarget').value = 'none';
+    $('#transactionAccountSelect').value = '';
     $('#targetAccountSelect').value = '';
     $('#targetAssetSelect').value = '';
     $('#movementNoteInput').value = '';
@@ -1184,8 +1180,6 @@
       $('#paymentMethodInput').value = item.paymentMethod || 'cash';
       $('#expenseTarget').value = item.expenseTarget || 'none';
       updateExpenseTargets();
-      $('#targetAccountSelect').value = item.targetDebtId || '';
-      $('#targetAssetSelect').value = item.targetAssetId || '';
     } else if (kind === 'asset') {
       $('#nameInput').value = item.name;
       $('#assetKindInput').value = item.accountTypeId;
@@ -1208,17 +1202,47 @@
 
   function updateExpenseTargets() {
     const target = $('#expenseTarget').value;
-    const selectedDebt = $('#targetAccountSelect').value;
-    const selectedAsset = $('#targetAssetSelect').value;
+    const selectedDebt = $('#targetAccountSelect').value || editingItem?.targetDebtId ||
+      [editingItem?.linkedDebtId, editingItem?.linkedDebtId2].find(Boolean);
+    const selectedAsset = $('#targetAssetSelect').value || editingItem?.targetAssetId ||
+      (editingItem?.expenseTarget === 'asset'
+        ? [[editingItem.linkedAssetId, editingItem.balanceEffect], [editingItem.linkedAssetId2, editingItem.balanceEffect2]]
+          .find(([, effect]) => effect === 'increase')?.[0]
+        : null);
+    const selectedAccount = $('#transactionAccountSelect').value || (editingItem
+      ? (editingItem.expenseTarget === 'asset'
+        ? [editingItem.linkedAssetId, editingItem.linkedAssetId2].find((id) => id && id !== selectedAsset)
+        : [editingItem.linkedAssetId, editingItem.linkedAssetId2].find(Boolean))
+      : null);
     $('#expenseTargetLabel').style.display = transactionType === 'expense' ? '' : 'none';
     $('#debtTargetLabel').style.display = target === 'debt' ? '' : 'none';
     $('#assetTargetLabel').style.display = target === 'asset' ? '' : 'none';
+    $('#transactionAccountSelect').innerHTML = '<option value="">Không cập nhật số dư</option>' +
+      data.assets.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} · ${escapeHtml(item.account_type_label || item.kind)}</option>`).join('');
     $('#targetAccountSelect').innerHTML = '<option value="">Chọn khoản nợ</option>' +
       data.debts.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
     $('#targetAssetSelect').innerHTML = '<option value="">Chọn tài sản</option>' +
       data.assets.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
+    const appendHistoricalOption = (select, id, label) => {
+      if (id && !Array.from(select.options).some((option) => option.value === id)) {
+        select.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(id)}">${escapeHtml(label || 'Tài khoản đã lưu trữ')}</option>`);
+      }
+    };
+    if (selectedAccount) {
+      const sourceName = selectedAccount === editingItem?.linkedAssetId ? editingItem.linkedAssetName : editingItem?.linkedAssetName2;
+      appendHistoricalOption($('#transactionAccountSelect'), selectedAccount, sourceName);
+    }
+    if (selectedDebt) {
+      const debtName = selectedDebt === editingItem?.linkedDebtId ? editingItem.linkedDebtName : editingItem?.linkedDebtName2;
+      appendHistoricalOption($('#targetAccountSelect'), selectedDebt, debtName);
+    }
+    if (selectedAsset) {
+      const assetName = selectedAsset === editingItem?.linkedAssetId ? editingItem.linkedAssetName : editingItem?.linkedAssetName2;
+      appendHistoricalOption($('#targetAssetSelect'), selectedAsset, assetName);
+    }
     if (selectedDebt) $('#targetAccountSelect').value = selectedDebt;
     if (selectedAsset) $('#targetAssetSelect').value = selectedAsset;
+    if (selectedAccount) $('#transactionAccountSelect').value = selectedAccount;
   }
 
   function updateAccountTypeOptions() {
@@ -1424,8 +1448,8 @@
     const removeMember = event.target.closest('[data-remove-member]');
     const changeRole = event.target.closest('[data-member-role]');
     const revokeInvite = event.target.closest('[data-revoke-invite]');
-    const archiveCategory = event.target.closest('[data-archive-category]');
-    const archiveFinanceType = event.target.closest('[data-archive-finance-type]');
+    const removeCategory = event.target.closest('[data-remove-category]');
+    const removeFinanceType = event.target.closest('[data-remove-finance-type]');
     if (edit) editItem(edit.dataset.editKind, edit.dataset.editId);
     else if (saveCategory) void (async () => {
       $('#categoryError').hidden = true;
@@ -1477,35 +1501,46 @@
     else if (transaction) void deleteBy(transaction.dataset.deleteTransaction, 'transaction');
     else if (asset) void deleteBy(asset.dataset.deleteAsset, 'asset');
     else if (debt) void deleteBy(debt.dataset.deleteDebt, 'debt');
-    else if (archiveCategory) void (async () => {
+    else if (removeCategory) void (async () => {
+      if (!confirm('Xóa danh mục này? Nếu đã được dùng, danh mục sẽ được lưu trữ để giữ nguyên lịch sử.')) return;
+      $('#categoryError').hidden = true;
       try {
-        const { error } = await supabaseClient.rpc('archive_transaction_category', {
+        const categoryId = removeCategory.dataset.removeCategory;
+        const { data: result, error } = await supabaseClient.rpc('remove_transaction_category', {
           p_space_id: activeSpace.id,
-          p_category_id: archiveCategory.dataset.archiveCategory,
+          p_category_id: categoryId,
         });
         if (error) throw error;
-        const category = data.categories.find((item) => item.id === archiveCategory.dataset.archiveCategory);
-        if (category) category.is_archived = true;
+        if (!['deleted', 'archived'].includes(result)) throw new Error('Máy chủ trả về trạng thái xóa không hợp lệ.');
+        const category = data.categories.find((item) => item.id === categoryId);
+        if (result === 'deleted') data.categories = data.categories.filter((item) => item.id !== categoryId);
+        else if (category) category.is_archived = true;
         updateCategories();
         renderCategoryManager();
+        setCloudStatus(result === 'deleted' ? 'Đã xóa danh mục chưa sử dụng.' : 'Danh mục đã được lưu trữ để giữ lịch sử giao dịch.');
       } catch (error) {
-        $('#categoryError').textContent = `Không thể lưu trữ danh mục: ${error.message}`;
+        $('#categoryError').textContent = `Không thể xóa danh mục: ${error.message}`;
         $('#categoryError').hidden = false;
       }
     })();
-    else if (archiveFinanceType) void (async () => {
+    else if (removeFinanceType) void (async () => {
+      if (!confirm('Xóa loại tài khoản này? Nếu đang được tài sản hoặc khoản nợ sử dụng, loại sẽ được lưu trữ để giữ nguyên lịch sử.')) return;
       $('#financeTypeError').hidden = true;
       try {
-        const { error } = await supabaseClient.rpc('archive_space_finance_type', {
-          p_space_id: activeSpace.id, p_type_id: archiveFinanceType.dataset.archiveFinanceType,
+        const typeId = removeFinanceType.dataset.removeFinanceType;
+        const { data: result, error } = await supabaseClient.rpc('remove_space_finance_type', {
+          p_space_id: activeSpace.id, p_type_id: typeId,
         });
         if (error) throw error;
-        const financeType = data.financeTypes.find((item) => item.id === archiveFinanceType.dataset.archiveFinanceType);
-        if (financeType) financeType.is_archived = true;
+        if (!['deleted', 'archived'].includes(result)) throw new Error('Máy chủ trả về trạng thái xóa không hợp lệ.');
+        const financeType = data.financeTypes.find((item) => item.id === typeId);
+        if (result === 'deleted') data.financeTypes = data.financeTypes.filter((item) => item.id !== typeId);
+        else if (financeType) financeType.is_archived = true;
         updateAccountTypeOptions();
         renderFinanceTypeManager();
+        setCloudStatus(result === 'deleted' ? 'Đã xóa loại tài khoản chưa sử dụng.' : 'Loại tài khoản đã được lưu trữ để giữ các khoản mục hiện có.');
       } catch (error) {
-        $('#financeTypeError').textContent = `Không thể lưu trữ loại tài khoản: ${error.message}`;
+        $('#financeTypeError').textContent = `Không thể xóa loại tài khoản: ${error.message}`;
         $('#financeTypeError').hidden = false;
       }
     })();
@@ -1595,14 +1630,46 @@
       let table;
       if (formMode === 'transaction') {
         const expenseTarget = transactionType === 'expense' ? $('#expenseTarget').value : 'none';
+        const sourceAssetId = $('#transactionAccountSelect').value || null;
         const targetDebtId = expenseTarget === 'debt' ? $('#targetAccountSelect').value : null;
         const targetAssetId = expenseTarget === 'asset' ? $('#targetAssetSelect').value : null;
         if ((expenseTarget === 'debt' && !targetDebtId) || (expenseTarget === 'asset' && !targetAssetId)) throw new Error('Chọn khoản mục đích cần liên kết.');
+        if (expenseTarget === 'asset' && !sourceAssetId) throw new Error('Chọn tài sản dùng để thanh toán khoản mua.');
+        if (expenseTarget === 'asset' && sourceAssetId === targetAssetId) throw new Error('Tài sản nguồn và tài sản nhận phải khác nhau.');
+        const balanceLinks = {
+          linkedAssetId: sourceAssetId,
+          linkedDebtId: null,
+          balanceEffect: sourceAssetId ? (transactionType === 'income' ? 'increase' : 'decrease') : null,
+          linkedAssetId2: null,
+          linkedDebtId2: null,
+          balanceEffect2: null,
+          balanceMovementType: sourceAssetId ? 'transaction' : null,
+          balanceMovementType2: null,
+        };
+        if (expenseTarget === 'asset') {
+          balanceLinks.linkedAssetId2 = targetAssetId;
+          balanceLinks.balanceEffect2 = 'increase';
+          balanceLinks.balanceMovementType = 'purchase';
+          balanceLinks.balanceMovementType2 = 'purchase';
+        } else if (expenseTarget === 'debt') {
+          if (sourceAssetId) {
+            balanceLinks.linkedDebtId2 = targetDebtId;
+            balanceLinks.balanceEffect2 = 'decrease';
+            balanceLinks.balanceMovementType = 'repayment';
+            balanceLinks.balanceMovementType2 = 'repayment';
+          } else {
+            balanceLinks.linkedAssetId = null;
+            balanceLinks.balanceEffect = 'decrease';
+            balanceLinks.linkedDebtId = targetDebtId;
+            balanceLinks.balanceMovementType = 'repayment';
+          }
+        }
         item = {
           id:editingItem?.id || makeId(), type:transactionType, amount, category:$('#categoryInput').value,
           note:$('#noteInput').value.trim(), date:editingItem?.date || new Date().toISOString(),
           paymentMethod:$('#paymentMethodInput').value,
           expenseTarget, targetDebtId, targetAssetId,
+          ...balanceLinks,
         };
         table = 'transactions';
       } else if (formMode === 'asset') {
