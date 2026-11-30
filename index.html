@@ -91,13 +91,13 @@
                        <div class="balance-footer">
                          <div class="balance-item">
                            <span class="balance-dot" style="background:#c1e3bd"></span>
-                           <p>Tiền mặt</p>
+                           <p>Thanh khoản</p>
                            <strong id="cashValue">0 ₫</strong>
                          </div>
                          <div class="balance-divider"></div>
                          <div class="balance-item">
                            <span class="balance-dot muted"></span>
-                           <p>Chuyển khoản</p>
+                           <p>Tài sản khác</p>
                            <strong id="bankValue">0 ₫</strong>
                          </div>
                          <div class="balance-divider"></div>
@@ -112,29 +112,20 @@
                       <div class="overview-wealth-grid">
                       <article class="assets-kpi-card">
                        <div class="assets-kpi-heading">
-                         <div><p class="balance-label">Tổng giá trị tài sản</p><p class="balance-caption">Cổ phiếu, trái phiếu, ngoại hối, vàng, kim cương, bạc</p></div>
+                         <div><p class="balance-label">Tổng giá trị tài sản</p><p class="balance-caption">Tổng số dư theo các loại tài sản của bạn</p></div>
                          <span class="balance-icon">▤</span>
                        </div>
                        <strong id="overviewAssetTotal" class="balance-value">0 ₫</strong>
-                       <div class="asset-breakdown">
-                         <div><span class="asset-type">Đầu tư chứng khoán</span><strong id="investmentValue">0 ₫</strong></div>
-                         <div><span class="asset-type">Đầu tư ngoại hối</span><strong id="forexValue">0 ₫</strong></div>
-                         <div><span class="asset-type">Trang sức</span><strong id="jewelryValue">0 ₫</strong></div>
-                         <div><span class="asset-type">Tổng tài sản</span><strong id="totalAssetsValue">0 ₫</strong></div>
-                       </div>
+                       <div class="asset-breakdown" id="assetTypeBreakdown"></div>
                      </article>
 
                      <article class="liabilities-kpi-card">
                        <div class="assets-kpi-heading">
-                         <div><p class="balance-label">Nợ phải trả</p><p class="balance-caption">Thẻ tín dụng, khoản vay, nghĩa vụ khác</p></div>
+                         <div><p class="balance-label">Nợ phải trả</p><p class="balance-caption">Tổng số dư theo các loại khoản phải trả</p></div>
                          <span class="balance-icon">▤</span>
                        </div>
                        <strong id="totalDebt" class="balance-value">0 ₫</strong>
-                       <div class="liability-breakdown">
-                         <div><span class="liability-type">Thẻ tín dụng</span><strong id="creditCardDebt">0 ₫</strong></div>
-                         <div><span class="liability-type">Khoản vay</span><strong id="loanDebt">0 ₫</strong></div>
-                         <div><span class="liability-type">Tổng nợ</span><strong id="liabilitiesTotal">0 ₫</strong></div>
-                       </div>
+                         <div class="liability-breakdown" id="liabilityTypeBreakdown"></div>
                      </article>
                       </div>
 
@@ -227,6 +218,7 @@
         <div id="transactionFields">
           <label>DANH MỤC<select id="categoryInput"></select></label>
           <label>GHI CHÚ<input id="noteInput" placeholder="Nội dung giao dịch" /></label>
+          <label id="transactionAccountLabel">TÀI SẢN ẢNH HƯỞNG SỐ DƯ<select id="transactionAccountSelect"><option value="">Không cập nhật số dư</option></select></label>
           <label>HÌNH THỨC<select id="paymentMethodInput">
             <option value="cash">Tiền mặt</option>
             <option value="bank">Chuyển khoản</option>
@@ -238,7 +230,7 @@
           </select></label>
           <label id="debtTargetLabel" style="display:none;">CHỌN KHOẢN PHẢI TRẢ <select id="targetAccountSelect"><option value="">Chọn khoản nợ</option></select></label>
           <label id="assetTargetLabel" style="display:none;">CHỌN TÀI SẢN <select id="targetAssetSelect"><option value="">Chọn tài sản</option></select></label>
-          <small class="form-help">Chỉ khi chọn "Trả nợ" hoặc "Mua tài sản" sẽ liên kết với khoản mục.</small>
+          <small class="form-help">Chọn tài sản để tự động tăng hoặc giảm số dư khi ghi thu chi. Để trống nếu không muốn liên kết.</small>
         </div>
         <div id="assetFields" hidden><label>TÊN KHOẢN MỤC<input id="nameInput" placeholder="Ví dụ: Tiết kiệm ngân hàng" /></label><label>LOẠI TÀI SẢN<select id="assetKindInput"></select></label></div>
         <div id="debtFields" hidden><label>TÊN KHOẢN MỤC<input id="debtNameInput" placeholder="Ví dụ: Thẻ tín dụng" /></label><label>LOẠI KHOẢN PHẢI TRẢ<select id="debtKindInput"></select></label><label>NGÀY ĐẾN HẠN (TÙY CHỌN)<input id="dueDateInput" type="date" /></label></div>
@@ -311,7 +303,7 @@
           </form>
           <p class="form-error" id="categoryError" role="alert" hidden></p>
           <div id="categoryManager" class="member-list"></div>
-          <p class="hint">Danh mục đã dùng chỉ có thể lưu trữ; nhãn giao dịch cũ được giữ nguyên.</p>
+          <p class="hint">Danh mục chưa dùng sẽ được xóa; danh mục đã dùng sẽ lưu trữ để giữ nguyên lịch sử.</p>
         </section>
         <section class="category-settings">
           <h3>LOẠI TÀI SẢN & KHOẢN PHẢI TRẢ</h3>
@@ -323,7 +315,7 @@
           </form>
           <p class="form-error" id="financeTypeError" role="alert" hidden></p>
           <div id="financeTypeManager" class="member-list"></div>
-          <p class="hint">Loại đã dùng được lưu trữ, không xóa cứng; nhãn giao dịch cũ được giữ nguyên.</p>
+          <p class="hint">Loại chưa dùng sẽ được xóa; loại đang được khoản mục sử dụng sẽ lưu trữ và giữ nguyên lịch sử.</p>
         </section>
         <h3>DỮ LIỆU CỦA BẠN</h3>
         <button class="action-row" id="exportBackup"><span>⇧</span><div><b>Sao lưu ra tệp JSON</b><small>Tạo bản sao lưu dữ liệu hiện tại</small></div><i>›</i></button>

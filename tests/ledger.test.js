@@ -8,6 +8,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const migration = read('supabase/migrations/20261127000000_financial_ledger_reporting.sql');
 const movementMigration = read('supabase/migrations/20261127010000_account_movement_ledger.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
+const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
 const app = read('app.js');
 const html = read('index.html');
@@ -90,13 +91,18 @@ test('transaction RPC uses a space-scoped composite keyset cursor and server-sid
   assert.match(html, /id="loadMoreTransactions"/);
 });
 
-test('categories archive instead of delete and recorded transaction labels remain snapshots', () => {
+test('categories and account types are removed only when unused and otherwise archived', () => {
   assert.match(migration, /is_archived boolean not null default false/i);
   assert.match(migration, /revoke delete on public\.transaction_categories from public, anon, authenticated/i);
-  assert.match(migration, /set is_archived = true/i);
-  assert.match(app, /rpc\('archive_transaction_category'/);
+  assert.match(removalMigration, /create or replace function public\.remove_transaction_category/i);
+  assert.match(removalMigration, /tx\.space_id = p_space_id[\s\S]*?tx\.type = category_row\.type[\s\S]*?lower\(trim\(tx\.category\)\)/i);
+  assert.match(removalMigration, /set is_archived = true[\s\S]*?return 'archived'[\s\S]*?delete from public\.transaction_categories[\s\S]*?return 'deleted'/i);
+  assert.match(removalMigration, /item\.account_type_id = p_type_id[\s\S]*?set is_archived = true[\s\S]*?delete from public\.space_finance_types/i);
+  assert.match(app, /rpc\('remove_transaction_category'/);
+  assert.match(app, /rpc\('remove_space_finance_type'/);
+  assert.match(app, /Xóa danh mục này\? Nếu đã được dùng/);
   assert.match(app, /category:item\.category/);
-  assert.match(html, /Danh mục đã dùng chỉ có thể lưu trữ/);
+  assert.match(html, /Danh mục chưa dùng sẽ được xóa/);
 });
 
 test('restore subtracts linked effects before replaying them', () => {
@@ -177,23 +183,20 @@ test('restore preserves archived accounts and imported movement history without 
   assert.match(readme, /bản sao lưu v2 bao gồm/i);
 });
 
-test('overview shows server totals and asset breakdown KPIs', () => {
+test('overview renders server breakdown labels instead of guessing configured types', () => {
   assert.match(html, /class="stat-card cashflow-card"/);
   assert.doesNotMatch(html, /class="stat-card net-card"/);
   assert.match(html, /class="overview-wealth-grid">[\s\S]*<article class="assets-kpi-card">[\s\S]*<article class="liabilities-kpi-card">[\s\S]*<\/div>/);
   assert.match(styles, /\.primary-button, \.secondary-button\s*\{/);
   assert.match(styles, /\.overview-wealth-grid\s*\{/);
-  assert.match(html, /id="cashValue"/);
-  assert.match(html, /id="bankValue"/);
-  assert.match(html, /id="overviewAssetTotal"/);
-  assert.match(html, /id="investmentValue"/);
-  assert.match(html, /id="forexValue"/);
-  assert.match(html, /id="jewelryValue"/);
-  assert.match(html, /id="totalAssetsValue"/);
-  assert.match(html, /id="totalDebt"/);
-  assert.match(html, /id="creditCardDebt"/);
-  assert.match(html, /id="loanDebt"/);
-  assert.match(html, /id="liabilitiesTotal"/);
+  assert.match(html, /id="assetTypeBreakdown"/);
+  assert.match(html, /id="liabilityTypeBreakdown"/);
+  const wealthCards = html.slice(html.indexOf('<div class="overview-wealth-grid">'), html.indexOf('Dòng tiền tháng này'));
+  assert.doesNotMatch(wealthCards, /Đầu tư chứng khoán|Đầu tư ngoại hối|Thẻ tín dụng|Khoản vay/);
+  assert.match(app, /data\.summary\.assets_by_type/);
+  assert.match(app, /data\.summary\.liabilities_by_type/);
+  assert.match(app, /escapeHtml\(item\.type\)/);
+  assert.doesNotMatch(app, /sumTypes\(assetRows|sumTypes\(liabilityRows/);
   assert.match(app, /rpcWithName\('list_space_liquid_assets'/);
   assert.match(app, /fetchTransactionPage\(spaceId, null, 'all', 4\)/);
   assert.match(app, /data\.summary\.liquid_assets_value/);
@@ -201,6 +204,25 @@ test('overview shows server totals and asset breakdown KPIs', () => {
   assert.match(completionMigration, /finance_type\.is_liquid/);
   assert.match(completionMigration, /\(item\.created_at, item\.id\) < \(p_before_created_at, p_before_id\)/i);
   assert.match(completionMigration, /where item\.space_id = p_space_id/i);
+});
+
+test('income and expense forms link selected assets through the existing balance ledger', () => {
+  assert.match(html, /id="transactionAccountSelect"/);
+  assert.match(html, /Không cập nhật số dư/);
+  assert.match(app, /balanceEffect: sourceAssetId \? \(transactionType === 'income' \? 'increase' : 'decrease'\) : null/);
+  assert.match(app, /balanceLinks\.linkedAssetId2 = targetAssetId/);
+  assert.match(app, /balanceLinks\.linkedDebtId2 = targetDebtId/);
+  assert.match(app, /balanceMovementType = 'purchase'/);
+  assert.match(app, /balanceMovementType = 'repayment'/);
+  assert.match(app, /linked_asset_id:item\.linkedAssetId/);
+  assert.match(app, /balance_effect:item\.balanceEffect/);
+});
+
+test('mobile layout keeps wealth breakdowns and account actions within narrow screens', () => {
+  assert.match(styles, /@media \(max-width: 680px\)[\s\S]*?\.overview-wealth-grid \{ grid-template-columns: 1fr/);
+  assert.match(styles, /grid-template-columns: minmax\(0, 1fr\);[\s\S]*?\.asset-breakdown > div span/);
+  assert.match(styles, /#assetList \.item-row, #debtList \.item-row \{ display: grid/);
+  assert.match(styles, /@media \(max-width: 370px\)/);
 });
 
 test('report cards label current balances, reporting period, and formula semantics', () => {

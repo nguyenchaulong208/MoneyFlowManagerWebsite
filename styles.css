@@ -526,7 +526,7 @@ h1 { font-size: 30px; letter-spacing: -.9px; }
   padding: 11px 0;
   border-bottom: 1px solid #eef1ec;
 }
-.asset-type, .liability-type { color: var(--muted); font-size: 10px; line-height: 1.35; }
+.asset-breakdown span, .liability-breakdown span { color: var(--muted); font-size: 10px; line-height: 1.35; }
 .asset-breakdown strong, .liability-breakdown strong {
   color: var(--ink-soft);
   font-size: 10px;
@@ -536,6 +536,7 @@ h1 { font-size: 30px; letter-spacing: -.9px; }
 }
 .liability-breakdown > div:last-child { grid-column: 1 / -1; }
 .liability-breakdown > div:last-child strong { color: var(--danger); }
+.breakdown-total span { color: var(--ink-soft); font-weight: 700; }
 
 .section-heading { margin-top: 31px; }
 .section-heading h2 { font-size: 16px; letter-spacing: -.3px; }
@@ -614,11 +615,22 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .month-at-a-glance .stat-trend { font-size: 7px; letter-spacing: .45px; }
   .balance-card { min-height: 218px; padding: 21px 20px 18px; border-radius: 20px; }
   .balance-card .balance-value { margin: 19px 0; font-size: clamp(29px, 8vw, 37px); }
-  .balance-footer { justify-content: space-between; gap: 10px; }
+  .balance-footer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: initial; gap: 8px; }
+  .balance-footer .balance-divider { display: none; }
   .balance-card .balance-footer p { font-size: 9px; white-space: nowrap; }
   .balance-card .balance-footer strong { font-size: clamp(9px, 2.8vw, 12px); white-space: nowrap; }
   .overview-wealth-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
   .assets-kpi-card, .liabilities-kpi-card { padding: 17px; border-radius: 17px; }
+  .asset-breakdown, .liability-breakdown { grid-template-columns: minmax(0, 1fr); }
+  .asset-breakdown > div, .liability-breakdown > div { gap: 8px; }
+  .asset-breakdown > div span, .liability-breakdown > div span { min-width: 0; overflow-wrap: anywhere; }
+  .asset-breakdown > div strong, .liability-breakdown > div strong { flex: 0 0 auto; font-size: 9px; }
+  #assetList .item-row, #debtList .item-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: start; gap: 6px 9px; }
+  #assetList .item-icon, #debtList .item-icon { grid-row: 1 / span 2; }
+  #assetList .item-main, #debtList .item-main { grid-column: 2; grid-row: 1; }
+  #assetList .item-amount, #debtList .item-amount { grid-column: 3; grid-row: 1; margin-left: 0; font-size: 10px; }
+  #assetList .row-actions, #debtList .row-actions { grid-column: 2 / -1; margin: 3px 0 0; justify-content: flex-end; }
+  #assetList .row-actions button, #debtList .row-actions button { min-height: 32px; }
   .section-heading { margin-top: 25px; }
   .recent-wrapper { margin-top: 24px; }
   .recent-card, .transaction-list { padding-right: 13px; padding-left: 13px; border-radius: 16px; }
@@ -631,4 +643,7 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .month-at-a-glance .stat-card { padding: 10px; }
   .stat-trend { letter-spacing: .25px; }
   .balance-footer { gap: 6px; }
+  .balance-card .balance-footer p { font-size: 8px; }
+  .assets-kpi-heading { gap: 8px; }
+  .assets-kpi-card, .liabilities-kpi-card { padding: 14px; }
 }

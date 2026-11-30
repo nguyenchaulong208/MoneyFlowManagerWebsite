@@ -12,6 +12,7 @@ const reportingSql = fs.readFileSync(path.join(migrationDir, '20261127000000_fin
 const dashboardSql = fs.readFileSync(path.join(migrationDir, '20261127120000_finance_dashboard_and_labels.sql'), 'utf8');
 const movementFixSql = fs.readFileSync(path.join(migrationDir, '20261127130000_account_movement_leg_cast_fix.sql'), 'utf8');
 const comparisonFixSql = fs.readFileSync(path.join(migrationDir, '20261127140000_fix_comparison_search_path.sql'), 'utf8');
+const removalSql = fs.readFileSync(path.join(migrationDir, '20261130100000_safe_category_type_removal.sql'), 'utf8');
 const rpcDiagnosticsSql = fs.readFileSync(
   path.join(root, 'supabase', 'verification', 'rpc-diagnostics.sql'),
   'utf8',
@@ -98,6 +99,13 @@ async function createLedgerDatabase() {
       balance_movement_type text,
       balance_movement_type_2 text
     );
+    create table public.transaction_categories (
+      id uuid primary key,
+      space_id uuid not null,
+      type text not null,
+      label text not null,
+      is_archived boolean not null default false
+    );
     insert into public.space_finance_types (id, space_id, account_kind, code, label, is_liquid)
     values
       ('${CASH_TYPE_ID}', '${SPACE_ID}', 'asset', 'cash', 'Cash', true),
@@ -116,6 +124,8 @@ async function createLedgerDatabase() {
     [reportingSql, 'list_space_transactions'],
     [movementSql, 'get_space_financial_summary'],
     [dashboardSql, 'get_space_financial_summary_v2'],
+    [removalSql, 'remove_transaction_category'],
+    [removalSql, 'remove_space_finance_type'],
   ]) {
     await db.exec(extractFunction(source, name));
   }
@@ -226,6 +236,131 @@ test('real ledger triggers reverse linked transaction edits and deletes; unlinke
       `select count(*)::int as count from public.account_movements where source_transaction_id = 'linked'`,
     ));
     assert.equal(rows[0].count, 4);
+  } finally {
+    await db.close();
+  }
+});
+
+test('income and expense links apply the correct asset movement and reverse edits', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await insertAsset(db, 'cash-1', 'Cash', 1000);
+    await insertTransaction(db, {
+      id: 'income-linked', type: 'income', amount: 250,
+      linkedAssetId: 'cash-1', balanceEffect: 'increase',
+    });
+    assert.equal(await accountBalance(db, 'assets', 'value', 'cash-1'), 1250);
+
+    await db.query(
+      `update public.transactions
+       set type = 'expense', amount = 80, balance_effect = 'decrease'
+       where id = 'income-linked'`,
+    );
+    assert.equal(await accountBalance(db, 'assets', 'value', 'cash-1'), 920);
+    await db.query(`delete from public.transactions where id = 'income-linked'`);
+    assert.equal(await accountBalance(db, 'assets', 'value', 'cash-1'), 1000);
+  } finally {
+    await db.close();
+  }
+});
+
+test('financial summary groups current balances by configured labels and reconciles totals', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await insertAsset(db, 'cash-1', 'Cash wallet', 500, CASH_TYPE_ID);
+    await insertAsset(db, 'investment-1', 'Managed fund', 1200, INVESTMENT_TYPE_ID);
+    await insertDebt(db, 'loan-1', 'Personal loan', 300);
+    const summary = await financialSummary(db);
+
+    assert.equal(Number(summary.assets_value), 1700);
+    assert.equal(Number(summary.debts_value), 300);
+    assert.deepEqual(
+      summary.assets_by_type.map(({ type, amount }) => [type, Number(amount)]),
+      [['Investments', 1200], ['Cash', 500]],
+    );
+    assert.deepEqual(
+      summary.liabilities_by_type.map(({ type, amount }) => [type, Number(amount)]),
+      [['Loans', 300]],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('category and finance type removal deletes unused rows and archives referenced rows', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await insertAsset(db, 'cash-1', 'Cash', 1000);
+    const categoryUsedId = '00000000-0000-4000-8000-000000000021';
+    const categoryUnusedId = '00000000-0000-4000-8000-000000000022';
+    const unusedTypeId = '00000000-0000-4000-8000-000000000023';
+    await db.query(
+      `insert into public.transaction_categories (id, space_id, type, label)
+       values ($1, $2, 'expense', 'Food'), ($3, $2, 'income', 'Gift')`,
+      [categoryUsedId, SPACE_ID, categoryUnusedId],
+    );
+    await assert.rejects(
+      db.query(
+        `select public.remove_transaction_category($1, $2)`,
+        ['00000000-0000-4000-8000-000000000099', categoryUsedId],
+      ),
+      /Category not found/,
+    );
+    await db.query(
+      `insert into public.transactions (id, space_id, type, amount, category, date)
+       values ('food-1', $1, 'expense', 20, ' food ', now())`,
+      [SPACE_ID],
+    );
+
+    let { rows } = await db.query(
+      `select public.remove_transaction_category($1, $2) as result`,
+      [SPACE_ID, categoryUsedId],
+    );
+    assert.equal(rows[0].result, 'archived');
+    ({ rows } = await db.query(
+      `select is_archived from public.transaction_categories where id = $1`,
+      [categoryUsedId],
+    ));
+    assert.equal(rows[0].is_archived, true);
+    ({ rows } = await db.query(
+      `select public.remove_transaction_category($1, $2) as result`,
+      [SPACE_ID, categoryUnusedId],
+    ));
+    assert.equal(rows[0].result, 'deleted');
+
+    await db.query(
+      `insert into public.space_finance_types (id, space_id, account_kind, code, label)
+       values ($1, $2, 'asset', 'unused-test', 'Unused')`,
+      [unusedTypeId, SPACE_ID],
+    );
+    await insertDebt(db, 'loan-1', 'Loan', 500);
+    ({ rows } = await db.query(
+      `select public.remove_space_finance_type($1, $2) as result`,
+      [SPACE_ID, CASH_TYPE_ID],
+    ));
+    assert.equal(rows[0].result, 'archived');
+    ({ rows } = await db.query(
+      `select is_archived from public.space_finance_types where id = $1`,
+      [CASH_TYPE_ID],
+    ));
+    assert.equal(rows[0].is_archived, true);
+    ({ rows } = await db.query(
+      `select public.remove_space_finance_type($1, $2) as result`,
+      [SPACE_ID, unusedTypeId],
+    ));
+    assert.equal(rows[0].result, 'deleted');
+    await assert.rejects(
+      db.query(
+        `select public.remove_space_finance_type($1, $2)`,
+        ['00000000-0000-4000-8000-000000000099', LOAN_TYPE_ID],
+      ),
+      /Account type not found/,
+    );
+    ({ rows } = await db.query(
+      `select public.remove_space_finance_type($1, $2) as result`,
+      [SPACE_ID, LOAN_TYPE_ID],
+    ));
+    assert.equal(rows[0].result, 'archived');
   } finally {
     await db.close();
   }
