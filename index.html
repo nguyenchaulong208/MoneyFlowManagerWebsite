@@ -168,10 +168,10 @@
           <div class="section-heading"><h2>Khoản phải trả</h2><button class="small-button danger" data-open-form="debt">＋ Thêm khoản nợ</button></div>
           <div id="debtList"></div>
           <button class="secondary-button load-more-button" id="loadMoreDebts" type="button" hidden>Tải thêm khoản phải trả</button>
-          <div class="section-heading"><h2>Biến động số dư</h2><button class="small-button" data-open-form="movement">＋ Ghi biến động</button></div>
+          <div class="section-heading"><div><h2>Biến động số dư</h2><p>Tự động ghi khi bạn thêm giao dịch, chuyển khoản hoặc sửa số dư</p></div></div>
           <div id="movementList"></div>
           <button class="secondary-button load-more-button" id="loadMoreMovements" type="button" hidden>Tải thêm biến động</button>
-          <p class="hint">Khoản mục được lưu trữ thay vì xóa để giữ lịch sử biến động.</p>
+          <p class="hint">Khoản mục chưa phát sinh giao dịch sẽ bị xóa hẳn; khoản mục đã có lịch sử sẽ được ẩn để giữ nguyên số liệu cũ.</p>
         </section>
 
         <section class="page" id="analysisPage" data-page="analysis">
@@ -213,36 +213,19 @@
       <button class="modal-backdrop" data-close-form aria-label="Đóng"></button>
       <form class="form-sheet" id="financeForm">
         <div class="handle"></div><div class="sheet-heading"><div><p class="eyebrow">CẬP NHẬT SỔ TÀI CHÍNH</p><h2 id="formTitle">Ghi giao dịch</h2></div><button type="button" data-close-form aria-label="Đóng">×</button></div>
-        <div id="transactionTypeGroup" class="segment"><button type="button" class="active" data-type="expense">Chi tiêu</button><button type="button" data-type="income">Thu nhập</button></div>
-        <label>SỐ TIỀN<input id="amountInput" name="amount" inputmode="numeric" placeholder="0" required /></label>
+        <div id="transactionTypeGroup" class="segment segment-3"><button type="button" class="active" data-type="expense">Chi tiêu</button><button type="button" data-type="income">Thu nhập</button><button type="button" data-type="transfer">Chuyển khoản</button></div>
+        <label><span id="amountLabelText">SỐ TIỀN</span><input id="amountInput" name="amount" inputmode="numeric" placeholder="0" required /></label>
         <div id="transactionFields">
-          <label>DANH MỤC<select id="categoryInput"></select></label>
-          <label>GHI CHÚ<input id="noteInput" placeholder="Nội dung giao dịch" /></label>
-          <label id="transactionAccountLabel">TÀI SẢN ẢNH HƯỞNG SỐ DƯ<select id="transactionAccountSelect"><option value="">Không cập nhật số dư</option></select></label>
-          <label>HÌNH THỨC<select id="paymentMethodInput">
-            <option value="cash">Tiền mặt</option>
-            <option value="bank">Chuyển khoản</option>
-          </select></label>
-          <label id="expenseTargetLabel" style="display:none;">PHÂN LOẠI CHI<select id="expenseTarget">
-            <option value="none">Không gán</option>
-            <option value="debt">Trả nợ</option>
-            <option value="asset">Mua tài sản</option>
-          </select></label>
-          <label id="debtTargetLabel" style="display:none;">CHỌN KHOẢN PHẢI TRẢ <select id="targetAccountSelect"><option value="">Chọn khoản nợ</option></select></label>
-          <label id="assetTargetLabel" style="display:none;">CHỌN TÀI SẢN <select id="targetAssetSelect"><option value="">Chọn tài sản</option></select></label>
-          <small class="form-help">Chọn tài sản để tự động tăng hoặc giảm số dư khi ghi thu chi. Để trống nếu không muốn liên kết.</small>
+          <label id="categoryLabel">DANH MỤC<select id="categoryInput"></select></label>
+          <label><span id="transactionAccountLabelText">TRỪ TỪ TÀI KHOẢN</span><select id="transactionAccountSelect"></select></label>
+          <label id="purposeLabel">MỤC ĐÍCH<select id="purposeInput"></select></label>
+          <label id="purposeAccountLabel"><span id="purposeAccountLabelText">TÀI SẢN</span><select id="purposeAccountSelect"></select></label>
+          <label>GHI CHÚ<input id="noteInput" maxlength="500" placeholder="Nội dung giao dịch" /></label>
+          <p class="form-help ledger-preview" id="transactionHelp"></p>
         </div>
         <div id="assetFields" hidden><label>TÊN KHOẢN MỤC<input id="nameInput" placeholder="Ví dụ: Tiết kiệm ngân hàng" /></label><label>LOẠI TÀI SẢN<select id="assetKindInput"></select></label></div>
         <div id="debtFields" hidden><label>TÊN KHOẢN MỤC<input id="debtNameInput" placeholder="Ví dụ: Thẻ tín dụng" /></label><label>LOẠI KHOẢN PHẢI TRẢ<select id="debtKindInput"></select></label><label>NGÀY ĐẾN HẠN (TÙY CHỌN)<input id="dueDateInput" type="date" /></label></div>
-        <div id="movementFields" hidden>
-          <label>LOẠI BIẾN ĐỘNG<select id="movementModeInput"><option value="adjustment">Điều chỉnh số dư</option><option value="transfer">Chuyển khoản</option><option value="purchase">Mua tài sản</option><option value="repayment">Trả nợ</option><option value="borrowing">Vay mới</option></select></label>
-          <label id="movementAccountLabel">TÌM TÀI KHOẢN<input id="movementAccountSearch" autocomplete="off" placeholder="Nhập ít nhất 2 ký tự" /></label>
-          <label id="movementAccountSelectLabel">TÀI KHOẢN<select id="movementAccountInput"><option value="">Chọn tài khoản</option></select></label>
-          <label id="movementDirectionLabel">CHIỀU ĐIỀU CHỈNH<select id="movementDirectionInput"><option value="increase">Tăng số dư</option><option value="decrease">Giảm số dư</option></select></label>
-          <label id="movementDestinationSearchLabel">TÌM TÀI KHOẢN ĐẾN<input id="movementDestinationSearch" autocomplete="off" placeholder="Nhập ít nhất 2 ký tự" /></label>
-          <label id="movementDestinationSelectLabel">TÀI KHOẢN ĐẾN<select id="movementDestinationInput"><option value="">Chọn tài khoản</option></select></label>
-          <label>GHI CHÚ<input id="movementNoteInput" maxlength="500" placeholder="Mô tả biến động" /></label>
-        </div>
+        <p class="form-help" id="accountFormHelp" hidden></p>
         <p class="form-error" id="formError" role="alert" hidden></p>
         <button class="primary-button submit" type="submit">Lưu khoản mục <span>→</span></button>
       </form>
