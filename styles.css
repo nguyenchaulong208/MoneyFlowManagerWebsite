@@ -301,6 +301,9 @@ form input, form select { display: block; width: 100%; height: 46px; margin-top:
 #categoryManager .member-row, #financeTypeManager .member-row { flex-wrap: wrap; }
 #categoryManager .manager-label, #financeTypeManager .manager-label { flex-basis: 145px; }
 .member-row small { color: var(--muted); font-size: 9px; }
+.share-row { cursor: pointer; }
+.share-row input { width: auto; margin: 0; accent-color: var(--primary); }
+#shareAccountList { margin-bottom: 6px; }
 .member-row button { padding: 6px 8px; border: 0; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-size: 9px; }
 .row-actions { display: flex; flex: 0 0 auto; gap: 5px; margin-left: 8px; }
 .row-actions button { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink-soft); font-size: 9px; }
@@ -647,3 +650,14 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .assets-kpi-heading { gap: 8px; }
   .assets-kpi-card, .liabilities-kpi-card { padding: 14px; }
 }
+
+/* Transaction form: one entry point for income, expense and transfers */
+form [hidden] { display: none !important; }
+.segment.segment-3 { grid-template-columns: repeat(3, 1fr); }
+.ledger-preview { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f1f5ef; color: var(--ink-soft); }
+.ledger-preview:empty { display: none; }
+.ledger-preview b { color: var(--ink); font-weight: 700; }
+.ledger-preview .up { color: var(--primary); }
+.ledger-preview .down { color: var(--danger); }
+.transaction-main .flow { white-space: nowrap; }
+#accountFormHelp { display: block; margin-top: 14px; }
