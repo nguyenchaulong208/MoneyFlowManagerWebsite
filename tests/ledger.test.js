@@ -228,26 +228,38 @@ test('mobile layout keeps wealth breakdowns and account actions within narrow sc
   assert.match(styles, /#assetList \.item-row, #debtList \.item-row \{ display: grid/);
   assert.match(styles, /@media \(max-width: 370px\)/);
   assert.match(styles, /\.comparison-chart \{ display: block; width: 100%;/);
-  assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?\.comparison-summary \{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?\.comparison-chart \{ max-height: 240px/);
+  assert.match(styles, /@media \(max-width: 680px\)[\s\S]*?\.balance-mix-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?\.health-signal-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /\.analysis-health-main > strong \{[^}]*font-variant-numeric: tabular-nums/);
 });
 
 test('analysis keeps period comparison, cash-flow detail, and non-duplicated metrics', () => {
   assert.match(html, /id="analysisPeriodDescription"/);
   assert.match(html, /id="comparisonChart"/);
-  assert.match(html, /id="comparisonHeading">So sánh hai tháng/);
-  assert.match(html, /id="incomeBar"/);
+  assert.match(html, /id="comparisonHeading">Thu, chi và dòng tiền/);
+  assert.doesNotMatch(html, /id="analysisIncome"|id="analysisExpense"|id="analysisNet"|id="incomeBar"|id="expenseBar"/);
+  assert.doesNotMatch(html, /<h2>Thu và chi<\/h2>/);
+  assert.match(html, /id="analysisNetWorth"/);
+  assert.match(html, /id="analysisReserveMonths"/);
+  assert.match(html, /id="analysisDebtRatio"/);
+  assert.match(html, /id="analysisAssetMix"/);
+  assert.match(html, /id="analysisDebtMix"/);
   assert.match(html, /Chi tiêu theo danh mục/);
   assert.match(html, /<script src="comparison-chart\.js"><\/script>/);
   const analysisRenderer = app.slice(app.indexOf('function renderAnalysis'), app.indexOf('function renderCategoryManager'));
   assert.doesNotMatch(analysisRenderer, /TỔNG TÀI SẢN|TÀI SẢN THANH KHOẢN|TỔNG NỢ|TÀI SẢN RÒNG|THU NHẬP TRONG KỲ|CHI TIÊU TRONG KỲ|DÒNG TIỀN RÒNG/);
-  assert.doesNotMatch(analysisRenderer, /assets_by_type|liabilities_by_type|categoryDonut/);
+  assert.match(analysisRenderer, /summary\.assets_by_type/);
+  assert.match(analysisRenderer, /summary\.liabilities_by_type/);
+  assert.doesNotMatch(analysisRenderer, /categoryDonut/);
   assert.match(analysisRenderer, /FinanceComparisonChart\.render/);
+  assert.match(analysisRenderer, /current: comparison\.current \|\|/);
   assert.doesNotMatch(analysisRenderer, /comparisonCard|comparisonActions/);
   assert.match(html, /id="monthNet"/);
   assert.match(app, /monthNet'\)\.textContent/);
   assert.match(completionMigration, /'month_net_cash_flow', period_income - period_expense/);
-  assert.match(app, /Chi tiêu trong kỳ ÷ thu nhập trong kỳ/);
-  assert.match(app, /Dòng tiền ròng trong kỳ ÷ thu nhập trong kỳ/);
+  assert.match(html, /Chi tiêu ÷ thu nhập trong kỳ/);
+  assert.match(html, /Dòng tiền ròng ÷ thu nhập trong kỳ/);
   assert.match(completionMigration, /period_expense \/ nullif\(period_income, 0\)/);
   assert.match(completionMigration, /\(period_income - period_expense\) \/ nullif\(period_income, 0\)/);
 });
@@ -267,20 +279,32 @@ test('comparison chart plots real paired month aggregates and handles signed net
   assert.match(chart, /tháng 11 năm 2026/);
   assert.match(chart, /tháng 12 năm 2026/);
   assert.match(chart, /Dòng tiền ròng: tháng 11 năm 2026 \+1\.000\.000 ₫, tháng 12 năm 2026 −2\.500\.000 ₫/);
-  assert.match(chart, /class="comparison-summary"/);
+  assert.doesNotMatch(chart, /comparison-summary/);
   assert.equal((chart.match(/class="comparison-bar /g) || []).length, 6);
   assert.match(chart, /class="comparison-bar comparison-current"/);
   assert.match(chart, /class="comparison-bar comparison-previous"/);
-  assert.match(chart, /<figcaption class="comparison-summary">/);
 });
 
-test('comparison chart distinguishes unavailable history from zero activity', () => {
+test('comparison chart keeps current-period data visible when prior-month history is unavailable', () => {
   const formatMoney = (amount) => `${amount} ₫`;
   const unavailable = comparisonChart.render({
+    available: false,
+    current: { income: 1200, expense: 800, net: 400 },
+    previous: null,
+    currentLabel: 'tháng này',
+    previousLabel: 'tháng trước',
+    formatMoney,
+  });
+  assert.match(unavailable, /Chưa có dữ liệu tháng trước để so sánh/);
+  assert.equal((unavailable.match(/class="comparison-bar comparison-current"/g) || []).length, 3);
+  assert.doesNotMatch(unavailable, /comparison-bar comparison-previous/);
+  assert.match(unavailable, /Thu nhập: tháng này \+1200 ₫/);
+
+  const missing = comparisonChart.render({
     available: false, current: null, previous: null, currentLabel: 'tháng này', previousLabel: 'tháng trước', formatMoney,
   });
-  assert.match(unavailable, /Chưa có dữ liệu so sánh giữa hai tháng/);
-  assert.doesNotMatch(unavailable, /<svg/);
+  assert.match(missing, /Chưa có dữ liệu thu chi cho kỳ này/);
+  assert.doesNotMatch(missing, /<svg/);
 
   const empty = comparisonChart.render({
     current: { income: 0, expense: 0, net: 0 },

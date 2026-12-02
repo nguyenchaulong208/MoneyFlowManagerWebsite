@@ -300,9 +300,6 @@
 
   function renderAnalysis() {
     const period = reportPeriod();
-    const income = data.summary.month_income;
-    const expense = data.summary.month_expense;
-    const netCashFlow = data.summary.month_net_cash_flow;
     const categories = data.summary.month_categories.map((item) => [item.category, item.amount]);
     const periodStart = new Date(period.start);
     const month = new Intl.DateTimeFormat('vi-VN', { month:'long', year:'numeric' }).format(periodStart);
@@ -311,13 +308,13 @@
     const comparison = data.comparison || {};
     $('#analysisMonth').textContent = month;
     $('#analysisPeriodDescription').textContent = period.label;
-    $('#analysisIncome').textContent = formatMoney(income);
-    $('#analysisExpense').textContent = formatMoney(expense);
-    $('#analysisNet').textContent = (netCashFlow >= 0 ? '+' : '−') + formatMoney(Math.abs(netCashFlow));
-    $('#analysisNet').style.color = netCashFlow >= 0 ? 'var(--primary)' : 'var(--danger)';
-    $('#comparisonPeriodLabel').textContent = `${previousMonth} – ${month}`;
+    $('#comparisonPeriodLabel').textContent = comparison.available ? `${previousMonth} – ${month}` : month;
     $('#comparisonChart').innerHTML = window.FinanceComparisonChart.render({
-      current: comparison.current,
+      current: comparison.current || {
+        income: data.summary.month_income,
+        expense: data.summary.month_expense,
+        net: data.summary.month_net_cash_flow,
+      },
       previous: comparison.previous,
       currentLabel: month,
       previousLabel: previousMonth,
@@ -325,22 +322,56 @@
       formatMoney,
     });
 
-    const max = Math.max(income, expense);
-    $('#incomeBar').style.width = max ? Math.max(income/max*100, income ? 4 : 0) + '%' : '0';
-    $('#expenseBar').style.width = max ? Math.max(expense/max*100, expense ? 4 : 0) + '%' : '0';
-    const ratio = data.summary.income_expense_ratio;
-    const savings = data.summary.savings_rate;
+    const summary = data.summary;
+    const assetsValue = summary.assets_value;
+    const debtsValue = summary.debts_value;
+    const monthExpense = summary.month_expense;
+    $('#analysisNetWorth').textContent = formatMoney(summary.net_worth);
+    $('#analysisNetWorth').style.color = summary.net_worth >= 0 ? 'var(--primary)' : 'var(--danger)';
+    $('#analysisExpenseRatio').textContent = formatRatio(summary.income_expense_ratio);
+    $('#analysisSavingsRate').textContent = formatRatio(summary.savings_rate);
+    $('#analysisReserveMonths').textContent = monthExpense > 0
+      ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(summary.liquid_assets_value / monthExpense)} tháng`
+      : 'Chưa có chi tiêu';
+    $('#analysisDebtRatio').textContent = assetsValue > 0 ? formatRatio(debtsValue / assetsValue) : 'Chưa đủ dữ liệu';
+    $('#analysisHealthEmpty').hidden = assetsValue !== 0 || debtsValue !== 0;
+    $('#analysisHealthEmpty').textContent = 'Chưa có số dư tài sản hoặc khoản nợ được ghi nhận.';
+
+    const renderBalanceMix = (items, total, kind) => {
+      if (!items.length || total <= 0) {
+        return `<p class="balance-mix-empty" role="status">Chưa có ${kind} được ghi nhận.</p>`;
+      }
+      return items.map(({ type, amount }) => {
+        const share = Math.max(0, Math.min(amount / total, 1));
+        return `<div class="balance-mix-row">
+          <div class="balance-mix-label"><b>${escapeHtml(type)}</b><span>${formatMoney(amount)} <small>${(share * 100).toFixed(1)}%</small></span></div>
+          <div class="balance-mix-track" aria-hidden="true"><i style="width:${share * 100}%"></i></div>
+        </div>`;
+      }).join('');
+    };
+    $('#analysisAssetsTotal').textContent = formatMoney(assetsValue);
+    $('#analysisDebtsTotal').textContent = formatMoney(debtsValue);
+    $('#analysisAssetMix').innerHTML = renderBalanceMix(summary.assets_by_type, assetsValue, 'tài sản');
+    $('#analysisDebtMix').innerHTML = renderBalanceMix(summary.liabilities_by_type, debtsValue, 'khoản nợ');
 
     const metrics = [
-      ['TỶ LỆ CHI / THU', formatRatio(ratio), 'Chi tiêu trong kỳ ÷ thu nhập trong kỳ; chưa đủ dữ liệu khi chưa có thu nhập.'],
-      ['TỶ LỆ TIẾT KIỆM', formatRatio(savings), 'Dòng tiền ròng trong kỳ ÷ thu nhập trong kỳ; chưa đủ dữ liệu khi chưa có thu nhập.'],
-      ['TRẢ NỢ TRONG KỲ', formatMoney(data.summary.monthly_debt_repayments), 'Tổng các khoản trả nợ được ghi nhận trong kỳ.'],
-      ['VAY MỚI TRONG KỲ', formatMoney(data.summary.monthly_borrowing), 'Tổng các khoản vay mới được ghi nhận trong kỳ.'],
-      ['MUA TÀI SẢN TRONG KỲ', formatMoney(data.summary.monthly_asset_purchases), 'Tổng giá trị mua tài sản được ghi nhận trong kỳ.'],
+      ['TRẢ NỢ', formatMoney(summary.monthly_debt_repayments)],
+      ['VAY MỚI', formatMoney(summary.monthly_borrowing)],
+      ['MUA TÀI SẢN', formatMoney(summary.monthly_asset_purchases)],
     ];
-    $('#reportMetrics').innerHTML = metrics.map(([label, value, formula]) => `<article class="metric-card"><small>${label}</small><b>${value}</b><span>${formula}</span></article>`).join('');
+    $('#reportMetrics').innerHTML = metrics.map(([label, value]) => `<div class="activity-stat"><small>${label}</small><b>${value}</b></div>`).join('');
     const totalExpense = categories.reduce((sum, [,amount]) => sum + amount, 0);
-    $('#categoryList').innerHTML = categories.length ? categories.map(([name,amount], index) => { const share = totalExpense ? amount/totalExpense : 0; return `<article class="category-row"><div class="category-head"><b>${escapeHtml(name)}</b><b>${formatMoney(amount)}</b></div><div class="category-bottom"><div class="track"><i style="width:${Math.max(share*100,3)}%;background:${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}"></i></div><small>${Math.round(share*100)}%</small></div></article>`; }).join('') : empty('Chưa đủ dữ liệu phân tích', 'Thêm các khoản thu chi để xem tỷ trọng chi tiêu theo danh mục.');
+    $('#categoryList').innerHTML = categories.length ? categories.map(([name, amount], index) => {
+      const share = totalExpense ? amount / totalExpense : 0;
+      const percentage = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(share * 100);
+      return `<article class="category-row">
+        <div class="category-head"><b>${escapeHtml(name)}</b><b>${formatMoney(amount)}</b></div>
+        <div class="category-bottom">
+          <div class="track" aria-hidden="true"><i style="width:${share * 100}%;background:${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}"></i></div>
+          <small>${percentage}%</small>
+        </div>
+      </article>`;
+    }).join('') : empty('Chưa đủ dữ liệu phân tích', 'Thêm các khoản thu chi để xem tỷ trọng chi tiêu theo danh mục.');
   }
 
   function renderCategoryManager() {

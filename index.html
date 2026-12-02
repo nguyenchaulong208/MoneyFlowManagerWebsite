@@ -158,15 +158,37 @@
         <section class="page" id="analysisPage" data-page="analysis">
           <header class="page-heading"><div><p class="eyebrow">BÁO CÁO CÁ NHÂN</p><h1>Phân tích</h1><p class="page-subtitle">Những tín hiệu hữu ích từ thói quen chi tiêu.</p></div></header>
           <article class="period-card"><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><div><p>KỲ BÁO CÁO</p><strong id="analysisMonth"></strong><small id="analysisPeriodDescription"></small></div><b class="period-status">THÁNG NÀY</b></article>
-          <article class="panel"><div class="panel-title"><h2>Thu và chi</h2><span>₫ VND</span></div><div class="bar-line"><span>Thu nhập</span><strong id="analysisIncome" class="green"></strong></div><div class="track"><i id="incomeBar" class="income-bar"></i></div><div class="bar-line second"><span>Chi tiêu</span><strong id="analysisExpense" class="red"></strong></div><div class="track"><i id="expenseBar" class="expense-bar"></i></div><div class="net-row"><span>Dòng tiền ròng</span><strong id="analysisNet"></strong></div></article>
+          <section class="analysis-health" aria-labelledby="analysisHealthHeading">
+            <div class="analysis-health-main">
+              <div><p class="eyebrow">BỨC TRANH TÀI CHÍNH</p><h2 id="analysisHealthHeading">Tài sản ròng hiện tại</h2><p>Tổng tài sản trừ tổng nợ</p></div>
+              <strong id="analysisNetWorth"></strong>
+            </div>
+            <div class="health-signal-grid">
+              <div class="health-signal"><small>CHI / THU</small><strong id="analysisExpenseRatio"></strong><span>Chi tiêu ÷ thu nhập trong kỳ</span></div>
+              <div class="health-signal"><small>TỶ LỆ TIẾT KIỆM</small><strong id="analysisSavingsRate"></strong><span>Dòng tiền ròng ÷ thu nhập trong kỳ</span></div>
+              <div class="health-signal"><small>DỰ PHÒNG THANH KHOẢN</small><strong id="analysisReserveMonths"></strong><span>Tài sản thanh khoản ÷ chi tiêu tháng này</span></div>
+              <div class="health-signal"><small>NỢ / TÀI SẢN</small><strong id="analysisDebtRatio"></strong><span>Tổng nợ ÷ tổng tài sản hiện tại</span></div>
+            </div>
+            <p class="health-empty" id="analysisHealthEmpty" role="status" hidden></p>
+          </section>
+          <section class="panel balance-mix-panel" aria-labelledby="balanceMixHeading">
+            <div class="panel-title"><div><h2 id="balanceMixHeading">Cơ cấu tài sản và nợ</h2><p>Phân bổ theo loại đã thiết lập</p></div><span>HIỆN TẠI</span></div>
+            <div class="balance-mix-grid">
+              <section class="asset-mix" aria-labelledby="assetMixHeading"><div class="balance-mix-title"><h3 id="assetMixHeading">Tài sản</h3><strong id="analysisAssetsTotal"></strong></div><div id="analysisAssetMix"></div></section>
+              <section class="debt-mix" aria-labelledby="debtMixHeading"><div class="balance-mix-title"><h3 id="debtMixHeading">Khoản nợ</h3><strong id="analysisDebtsTotal"></strong></div><div id="analysisDebtMix"></div></section>
+            </div>
+          </section>
           <section class="panel comparison-panel" aria-labelledby="comparisonHeading">
             <div class="panel-title">
-              <div><h2 id="comparisonHeading">So sánh hai tháng</h2><p id="comparisonPeriodLabel" class="comparison-period-label"></p></div>
+              <div><h2 id="comparisonHeading">Thu, chi và dòng tiền</h2><p id="comparisonPeriodLabel" class="comparison-period-label"></p></div>
               <span>₫ VND</span>
             </div>
             <div id="comparisonChart" class="comparison-chart-content"></div>
           </section>
-          <div class="report-metrics" id="reportMetrics"></div>
+          <section class="analysis-activity" aria-labelledby="activityHeading">
+            <h2 id="activityHeading">Hoạt động trong kỳ</h2>
+            <div class="report-metrics" id="reportMetrics"></div>
+          </section>
           <h2 class="content-title">Chi tiêu theo danh mục</h2>
           <div id="categoryList"></div>
         </section>
