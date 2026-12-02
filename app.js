@@ -279,20 +279,26 @@
     $('#deleteHint').hidden = count === 0;
   }
 
+  function shareNote(account) {
+    if (account.is_shared_in) return ` · Chia sẻ bởi ${escapeHtml(account.shared_owner_email || 'thành viên khác')}`;
+    if (account.shared_with) return ` · Đang chia sẻ với ${escapeHtml(account.shared_with)}`;
+    return '';
+  }
+
   function renderAssets() {
     const t = totals();
     $('#assetNetValue').textContent = formatMoney(t.assetsValue - t.debtsValue);
     $('#assetTotal').textContent = compactMoney(t.assetsValue);
     $('#debtTotal').textContent = compactMoney(t.debtsValue);
-    $('#assetList').innerHTML = data.assets.length ? data.assets.map((asset) => `<div class="item-row"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.account_type_label || asset.kind)}${asset.is_liquid ? ' · Thanh khoản' : ''}</small></span><span class="item-amount">${formatMoney(asset.value)}</span><span class="row-actions"><button type="button" data-edit-kind="asset" data-edit-id="${escapeHtml(asset.id)}">Sửa</button><button type="button" data-delete-asset="${escapeHtml(asset.id)}" aria-label="Xóa tài sản">Xóa</button></span></div>`).join('') : empty('Chưa có tài sản', 'Thêm tiền mặt, khoản tiết kiệm, khoản đầu tư hoặc tài sản khác.');
-    $('#debtList').innerHTML = data.debts.length ? data.debts.map((debt) => `<div class="item-row debt"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(debt.name)}</b><small>${escapeHtml(debt.account_type_label || debt.kind)}${debt.dueDate ? ' · Hạn ' + escapeHtml(debt.dueDate) : ''}</small></span><span class="item-amount">${formatMoney(debt.amount)}</span><span class="row-actions"><button type="button" data-edit-kind="debt" data-edit-id="${escapeHtml(debt.id)}">Sửa</button><button type="button" data-delete-debt="${escapeHtml(debt.id)}" aria-label="Xóa khoản phải trả">Xóa</button></span></div>`).join('') : empty('Chưa có khoản nợ', 'Theo dõi dư nợ thẻ tín dụng, vay hoặc trả góp tại đây.');
+    $('#assetList').innerHTML = data.assets.length ? data.assets.map((asset) => `<div class="item-row"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.account_type_label || asset.kind)}${asset.is_liquid ? ' · Thanh khoản' : ''}${shareNote(asset)}</small></span><span class="item-amount">${formatMoney(asset.value)}</span>${asset.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="asset" data-edit-id="${escapeHtml(asset.id)}">Sửa</button><button type="button" data-delete-asset="${escapeHtml(asset.id)}" aria-label="Xóa tài sản">Xóa</button></span>`}</div>`).join('') : empty('Chưa có tài sản', 'Thêm tiền mặt, khoản tiết kiệm, khoản đầu tư hoặc tài sản khác.');
+    $('#debtList').innerHTML = data.debts.length ? data.debts.map((debt) => `<div class="item-row debt"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(debt.name)}</b><small>${escapeHtml(debt.account_type_label || debt.kind)}${debt.dueDate ? ' · Hạn ' + escapeHtml(debt.dueDate) : ''}${shareNote(debt)}</small></span><span class="item-amount">${formatMoney(debt.amount)}</span>${debt.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="debt" data-edit-id="${escapeHtml(debt.id)}">Sửa</button><button type="button" data-delete-debt="${escapeHtml(debt.id)}" aria-label="Xóa khoản phải trả">Xóa</button></span>`}</div>`).join('') : empty('Chưa có khoản nợ', 'Theo dõi dư nợ thẻ tín dụng, vay hoặc trả góp tại đây.');
     $('#loadMoreAssets').hidden = !data.hasMoreAssets;
     $('#loadMoreDebts').hidden = !data.hasMoreDebts;
     $('#movementList').innerHTML = data.movements.length ? data.movements.map((movement) => {
       const date = new Date(movement.occurred_at).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
       const movementNotes = { 'Balance edit via legacy client': 'Cập nhật số dư' };
       const labels = { opening:'Số dư ban đầu', adjustment:'Điều chỉnh', purchase:'Mua tài sản', transfer:'Chuyển khoản', borrowing:'Vay mới', repayment:'Trả nợ', transaction:'Giao dịch', transaction_reversal:'Đảo giao dịch', restore_adjustment:'Điều chỉnh khôi phục' };
-      return `<div class="item-row movement-row"><span class="item-icon">↕</span><span class="item-main"><b>${escapeHtml(movement.account_name)}</b><small>${escapeHtml(labels[movement.movement_type] || movement.movement_type)} · ${escapeHtml(date)}${movement.note ? ' · ' + escapeHtml(movementNotes[movement.note] || movement.note) : ''}</small></span><span class="item-amount ${movement.amount < 0 ? 'negative' : ''}">${movement.amount >= 0 ? '+' : '−'}${formatMoney(Math.abs(movement.amount))}</span></div>`;
+      return `<div class="item-row movement-row"><span class="item-icon">↕</span><span class="item-main"><b>${escapeHtml(movement.account_name)}</b><small>${escapeHtml(labels[movement.movement_type] || movement.movement_type)} · ${escapeHtml(date)}${movement.note ? ' · ' + escapeHtml(movementNotes[movement.note] || movement.note) : ''}${movement.source_space_name ? ' · từ ' + escapeHtml(movement.source_space_name) : ''}</small></span><span class="item-amount ${movement.amount < 0 ? 'negative' : ''}">${movement.amount >= 0 ? '+' : '−'}${formatMoney(Math.abs(movement.amount))}</span></div>`;
     }).join('') : empty('Chưa có biến động số dư', 'Các khoản điều chỉnh, chuyển khoản và giao dịch liên kết sẽ được lưu tại đây.');
     $('#loadMoreMovements').hidden = !data.hasMoreMovements;
   }
@@ -586,6 +592,8 @@
         list_space_balance_movements: '20261127010000',
         list_space_liquid_assets: '20261127120000',
         get_space_financial_summary_v2: '20261127120000',
+        list_shareable_accounts: '20261201000000',
+        set_account_share: '20261201000000',
       }[rpcName];
       const migrationHint = requiredMigration
         ? ` Kiểm tra migration ${requiredMigration} (cùng các migration trước đó) đã chạy thành công.`
@@ -1055,6 +1063,20 @@
     if (error) throw error;
   }
 
+  async function renderShareableAccounts(space) {
+    $('#shareError').hidden = true;
+    const { data: accounts, error } = await rpcWithName('list_shareable_accounts', { p_space_id: space.id });
+    if (activeSpace?.id !== space.id) return;
+    if (error) {
+      $('#shareAccountList').innerHTML = '';
+      $('#shareError').textContent = friendlyError(error);
+      $('#shareError').hidden = false;
+      return;
+    }
+    $('#shareAccountList').innerHTML = accounts.length ? accounts.map((account) => `<label class="member-row share-row"><input type="checkbox" data-share-account="${escapeHtml(account.id)}" data-share-kind="${escapeHtml(account.account_kind)}" ${account.is_shared ? 'checked' : ''} /><span>${escapeHtml(account.name)}</span><small>${account.account_kind === 'asset' ? 'Tài sản' : 'Phải trả'}${account.account_type_label ? ' · ' + escapeHtml(account.account_type_label) : ''} · ${formatMoney(financialNumber(account.balance, 'tài khoản chia sẻ.balance'))}</small></label>`).join('')
+      : '<p class="hint">Không gian cá nhân của bạn chưa có tài sản hoặc khoản phải trả nào.</p>';
+  }
+
   async function renderFamilyManagement() {
     const space = activeSpace;
     $('#familyControls').hidden = !activeUser;
@@ -1086,6 +1108,9 @@
         : '';
       return `<div class="member-row"><span>${escapeHtml(label)}</span><small>${roleLabel}</small>${roleAction}${removeAction}</div>`;
     }).join('') : empty('Chưa có thành viên', 'Chủ sở hữu sẽ xuất hiện tại đây.');
+
+    await renderShareableAccounts(space);
+    if (activeSpace?.id !== space.id) return;
 
     $('#invitesHeading').hidden = !canManage;
     $('#inviteList').innerHTML = '';
@@ -1337,6 +1362,15 @@
     if (error?.code === 'PGRST202' && error?.rpcName === 'remove_space_account') {
       return 'Database chưa có hàm xóa tài sản. Hãy chạy migration 20261130120000_remove_space_account.sql trên Supabase.';
     }
+    if (error?.code === 'PGRST202' && ['list_shareable_accounts', 'set_account_share'].includes(error?.rpcName)) {
+      return 'Database chưa có tính năng chia sẻ tài khoản. Hãy chạy migration 20261201000000_shared_accounts.sql trên Supabase.';
+    }
+    if (/Linked account must belong to the transaction space|belongs to another space/.test(message)) {
+      return 'Tài khoản này không còn được chia sẻ vào không gian hiện tại.';
+    }
+    if (/Only accounts in your personal space can be shared/.test(message)) return 'Chỉ chia sẻ được tài khoản trong không gian cá nhân của bạn.';
+    if (/Only the account owner or a space manager/.test(message)) return 'Chỉ chủ tài khoản hoặc quản trị viên mới bỏ chia sẻ được.';
+    if (/Archived accounts cannot be shared/.test(message)) return 'Tài khoản đã lưu trữ không thể chia sẻ.';
     if (/assets_value_check/.test(message)) return 'Số dư tài sản không thể âm.';
     if (/debts_amount_check/.test(message)) return 'Dư nợ không thể âm.';
     if (/transactions_balance_link_check/.test(message)) return 'Tổ hợp tài khoản này chưa được hỗ trợ.';
@@ -1734,6 +1768,28 @@
         if (error) throw error;
         await renderFamilyManagement();
       } catch (error) { $('#inviteError').textContent = `Không thể thu hồi lời mời: ${error.message}`; $('#inviteError').hidden = false; }
+    })();
+  });
+  document.addEventListener('change', (event) => {
+    const share = event.target.closest('[data-share-account]');
+    if (!share) return;
+    void (async () => {
+      $('#shareError').hidden = true;
+      share.disabled = true;
+      try {
+        const { error } = await rpcWithName('set_account_share', {
+          p_space_id: activeSpace.id, p_account_kind: share.dataset.shareKind, p_account_id: share.dataset.shareAccount, p_shared: share.checked,
+        });
+        if (error) throw error;
+        data = await loadSpaceData(activeSpace.id, filter);
+        renderAll();
+      } catch (error) {
+        share.checked = !share.checked;
+        $('#shareError').textContent = `Không thể cập nhật chia sẻ: ${friendlyError(error)}`;
+        $('#shareError').hidden = false;
+      } finally {
+        share.disabled = false;
+      }
     })();
   });
   document.addEventListener('change', (event) => {
