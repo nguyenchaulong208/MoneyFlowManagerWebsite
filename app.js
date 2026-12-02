@@ -684,15 +684,25 @@
     let operation = 'invite';
     try {
       if (pendingInviteToken) {
-        const { error } = await withStartupTimeout(
-          supabaseClient.rpc('accept_space_invite', { p_token: pendingInviteToken }),
-          operation,
-        );
-        if (error) throw error;
+        let inviteMessage = 'Đã tham gia không gian gia đình.';
+        let inviteFailed = false;
+        try {
+          const { error } = await withStartupTimeout(
+            supabaseClient.rpc('accept_space_invite', { p_token: pendingInviteToken }),
+            operation,
+          );
+          if (error) throw error;
+        } catch (inviteError) {
+          // A bad invite must never lock the person out of their own spaces.
+          inviteFailed = true;
+          inviteMessage = `Không thể tham gia không gian: ${inviteErrorText(inviteError)}`;
+        }
         pendingInviteToken = null;
         sessionStorage.removeItem('dong-tien-pending-invite');
         window.history.replaceState(null, '', window.location.pathname);
-        setCloudStatus('Đã tham gia không gian gia đình.');
+        operation = 'spaces';
+        if (!await withStartupTimeout(loadSpaces(generation), operation)) return;
+        setCloudStatus(inviteMessage, inviteFailed);
       }
       operation = 'spaces';
       if (!await withStartupTimeout(loadSpaces(generation), operation)) return;
@@ -1355,6 +1365,16 @@
         ? `“${name}” chỉ còn ${formatMoney(restored)}, không đủ để giảm ${formatMoney(amount)}. Nếu giá trị thực tế đã tăng (ví dụ giá cổ phiếu), hãy bấm Sửa tài sản để cập nhật số dư trước.`
         : `Dư nợ “${name}” chỉ còn ${formatMoney(restored)}, không thể trả ${formatMoney(amount)}.`);
     }
+  }
+
+  function inviteErrorText(error) {
+    const message = String(error?.message || '');
+    if (/Verify your email/.test(message)) return 'email của bạn chưa được xác minh. Hãy xác nhận email (hoặc đăng nhập bằng Google) rồi mở lại link mời.';
+    if (/different email/.test(message)) return 'lời mời này gửi cho một email khác. Hãy đăng nhập đúng email được mời.';
+    if (/Invalid invitation token/.test(message)) return 'link mời bị thiếu ký tự. Hãy sao chép lại toàn bộ link, gồm cả phần sau dấu #.';
+    if (/invalid, expired, or already used/.test(message)) return 'link mời đã được dùng, đã hết hạn hoặc bị thu hồi. Hãy nhờ chủ không gian tạo link mới.';
+    if (/Authentication required/.test(message)) return 'bạn cần đăng nhập trước.';
+    return message || 'lỗi không xác định.';
   }
 
   function friendlyError(error) {
