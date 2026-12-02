@@ -2082,18 +2082,22 @@
     } catch (error) { $('#familyError').textContent = `Không thể tạo không gian: ${error.message}`; $('#familyError').hidden = false; }
   });
 
-  $('#emailInviteForm').addEventListener('submit', async (event) => {
+  $('#joinInviteForm').addEventListener('submit', async (event) => {
     event.preventDefault();
-    $('#inviteError').hidden = true;
+    $('#familyError').hidden = true;
+    const raw = $('#joinInviteInput').value.trim();
+    const token = (raw.match(/invite=([^&\s]+)/)?.[1] || raw).trim();
     try {
-      const { error } = await supabaseClient.functions.invoke('send-invite', {
-        body: { spaceId: activeSpace.id, email: $('#inviteEmailInput').value.trim() },
-      });
+      const { data: spaceId, error } = await supabaseClient.rpc('accept_space_invite', { p_token: token });
       if (error) throw error;
-      $('#inviteEmailInput').value = '';
-      await renderFamilyManagement();
-      setCloudStatus('Đã gửi lời mời email. Liên kết chỉ dùng một lần và hết hạn sau 7 ngày.');
-    } catch (error) { $('#inviteError').textContent = `Không thể gửi lời mời: ${error.message}`; $('#inviteError').hidden = false; }
+      $('#joinInviteInput').value = '';
+      if (!await refreshSpaces(spaceId)) return;
+      sessionStorage.setItem('dong-tien-active-space', spaceId);
+      setCloudStatus('Đã tham gia không gian gia đình.');
+    } catch (error) {
+      $('#familyError').textContent = `Không thể tham gia: ${inviteErrorText(error)}`;
+      $('#familyError').hidden = false;
+    }
   });
 
   $('#createInviteLink').addEventListener('click', async () => {
