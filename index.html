@@ -261,7 +261,7 @@
         <p class="hint family-login-hint">Đăng nhập để dùng không gian gia đình.</p>
         <section class="family-card" id="familyControls" hidden>
           <div class="family-heading"><div><p class="eyebrow">THEO DÕI CÙNG NHAU</p><h3>Không gian gia đình</h3></div></div>
-          <p class="setup-hint">Dữ liệu cá nhân vẫn riêng tư. Bạn chọn tài khoản nào được chia sẻ vào gia đình; giao dịch ghi trong gia đình chỉ thành viên mới thấy.</p>
+          <p class="setup-hint">Dữ liệu cá nhân vẫn riêng tư. Bạn chọn tài khoản nào được chia sẻ vào gia đình.</p>
           <details class="family-join">
             <summary>Tạo hoặc tham gia không gian khác</summary>
           <form id="createFamilyForm" class="inline-form">
@@ -282,14 +282,20 @@
                 <button class="secondary-button" id="copyInviteLink" type="button">Sao chép</button>
               </div>
             </div>
-            <h4>Tài khoản cá nhân chia sẻ vào không gian này</h4>
-            <p class="hint">Tích chọn tài sản hoặc khoản phải trả của bạn để cả nhà cùng ghi giao dịch. Số dư và biến động được cập nhật ở cả hai không gian.</p>
-            <div id="shareAccountList" class="member-list"></div>
-            <p class="form-error" id="shareError" role="alert" hidden></p>
-            <h4>Thành viên</h4>
-            <div id="memberList" class="member-list"></div>
-            <h4 id="invitesHeading" hidden>Lời mời đang mở</h4>
-            <div id="inviteList" class="member-list"></div>
+            <details class="fam-section" open>
+              <summary>Tài khoản chia sẻ vào không gian này</summary>
+              <p class="hint">Tích chọn tài sản hoặc khoản phải trả của bạn để cả nhà cùng ghi giao dịch. Số dư và biến động cập nhật ở cả hai không gian.</p>
+              <div id="shareAccountList" class="member-list"></div>
+              <p class="form-error" id="shareError" role="alert" hidden></p>
+            </details>
+            <details class="fam-section">
+              <summary>Thành viên</summary>
+              <div id="memberList" class="member-list"></div>
+            </details>
+            <details class="fam-section" id="invitesHeading" hidden>
+              <summary>Lời mời đang mở</summary>
+              <div id="inviteList" class="member-list"></div>
+            </details>
             <button class="danger-action" id="deleteFamilySpace" type="button" hidden>Xóa không gian gia đình và toàn bộ dữ liệu</button>
           </div>
           <p class="form-error" id="familyError" role="alert" hidden></p>
