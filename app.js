@@ -285,6 +285,8 @@
     return '';
   }
 
+  const CATEGORY_COLORS = ['#2f715f', '#c4934b', '#5f87b0', '#b45d52', '#8a7bb0', '#4f9a86', '#d0a76b', '#7a8a80'];
+
   function renderAssets() {
     const t = totals();
     $('#assetNetValue').textContent = formatMoney(t.assetsValue - t.debtsValue);
@@ -335,7 +337,7 @@
 
       const compareCard = $('#comparisonCard');
       compareCard.hidden = false;
-      compareCard.style.display = 'flex';
+      compareCard.classList.add('compare-card');
 
       const prevIncome = income - incomeDiff;
       const prevExpense = expense - expenseDiff;
@@ -346,23 +348,23 @@
           <p>SO SÁNH VỚI THÁNG TRƯỚC</p>
           <small>${prevMonth}</small>
         </div>
+        <b class="period-status" id="comparisonStatus"></b>
         <div class="compare-items">
           <div class="compare-item">
             <span class="compare-label">Thu nhập</span>
             <span class="compare-value">${formatMoney(prevIncome)}</span>
-            <span class="compare-change ${incomeDiff >= 0 ? 'up' : 'down'}">${incomeDiff >= 0 ? '+' : ''}${formatMoney(Math.abs(incomeDiff))}</span>
+            <span class="compare-change ${incomeDiff >= 0 ? 'up' : 'down'}">${incomeDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(incomeDiff))}</span>
           </div>
           <div class="compare-item">
             <span class="compare-label">Chi tiêu</span>
             <span class="compare-value">${formatMoney(prevExpense)}</span>
-            <span class="compare-change ${expenseDiff >= 0 ? 'up' : 'down'}">${expenseDiff >= 0 ? '+' : ''}${formatMoney(Math.abs(expenseDiff))}</span>
+            <span class="compare-change ${expenseDiff <= 0 ? 'up' : 'down'}">${expenseDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(expenseDiff))}</span>
           </div>
           <div class="compare-item">
             <span class="compare-label">Dòng tiền</span>
             <span class="compare-value">${netDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(netDiff))}</span>
           </div>
         </div>
-        <b class="period-status" id="comparisonStatus"></b>
       `;
       // The card is re-rendered from scratch, so look the status up again each time.
       $('#comparisonStatus').textContent = netDiff > 0 ? 'TỐT HƠN THÁNG TRƯỚC'
@@ -397,20 +399,20 @@
     $('#assetsByType').innerHTML = renderBreakdown(data.summary.assets_by_type);
     $('#liabilitiesByType').innerHTML = renderBreakdown(data.summary.liabilities_by_type);
     const totalExpense = categories.reduce((sum, [,amount]) => sum + amount, 0);
-    $('#categoryList').innerHTML = categories.length ? categories.map(([name,amount], index) => { const share = totalExpense ? amount/totalExpense : 0; return `<article class="category-row"><div class="category-head"><b>${escapeHtml(name)}</b><b>${formatMoney(amount)}</b></div><div class="category-bottom"><div class="track"><i style="width:${Math.max(share*100,3)}%;background:${index===0?'var(--primary)':'var(--gold)'}"></i></div><small>${Math.round(share*100)}%</small></div></article>`; }).join('') : empty('Chưa đủ dữ liệu phân tích', 'Thêm các khoản thu chi để xem tỷ trọng chi tiêu theo danh mục.');
+    $('#categoryList').innerHTML = categories.length ? categories.map(([name,amount], index) => { const share = totalExpense ? amount/totalExpense : 0; return `<article class="category-row"><div class="category-head"><b>${escapeHtml(name)}</b><b>${formatMoney(amount)}</b></div><div class="category-bottom"><div class="track"><i style="width:${Math.max(share*100,3)}%;background:${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}"></i></div><small>${Math.round(share*100)}%</small></div></article>`; }).join('') : empty('Chưa đủ dữ liệu phân tích', 'Thêm các khoản thu chi để xem tỷ trọng chi tiêu theo danh mục.');
     if (categories.length > 1) {
       const total = categories.reduce((sum, [,amount]) => sum + amount, 0);
-      const stops = categories.map(([name, amount], i) => {
-        const pct = ((amount / total) * 100).toFixed(1);
-        const color = i === 0 ? 'var(--primary)' : 'var(--gold)';
-        return `${color} ${Math.max((i === 0 ? 0 : 0) + (categories.slice(0, i).reduce((s, [,a]) => s + (a / total) * 100, 0)), 0)}% ${Math.max((i === 0 ? 0 : 0) + (categories.slice(0, i).reduce((s, [,a]) => s + (a / total) * 100, 0)), 0) + parseFloat(pct)}%`;
+      let offset = 0;
+      const stops = categories.map(([, amount], i) => {
+        const start = offset;
+        offset += total ? (amount / total) * 100 : 0;
+        return `${CATEGORY_COLORS[i % CATEGORY_COLORS.length]} ${start.toFixed(2)}% ${offset.toFixed(2)}%`;
       }).join(', ');
       $('#categoryDonut').innerHTML = `
-        <div class="donut-wrap">
-          <div class="donut-center"><b>${formatMoney(total)}</b><small>chi tiêu tháng</small></div>
-          <div style="position:absolute;inset:4px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);background:conic-gradient(${stops})"></div>
+        <div class="donut-wrap" style="background:conic-gradient(${stops})" role="img" aria-label="Tỷ trọng chi tiêu theo danh mục">
+          <div class="donut-center"><b>${compactMoney(total)}</b><small>chi tiêu tháng</small></div>
         </div>
-        <div class="donut-legend">${categories.map(([name, amount], i) => `<div class="legend-item"><span class="swatch" style="background:${i === 0 ? 'var(--primary)' : 'var(--gold)'}"></span>${escapeHtml(name)} <b>${formatMoney(amount)}</b></div>`).join('')}</div>
+        <div class="donut-legend">${categories.map(([name, amount], i) => `<div class="legend-item"><span class="swatch" style="background:${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}"></span><span class="legend-name">${escapeHtml(name)}</span><b>${formatMoney(amount)}</b></div>`).join('')}</div>
       `;
     } else {
       $('#categoryDonut').innerHTML = '<p class="hint">Thêm nhiều danh mục để xem biểu đồ phân bổ.</p>';
