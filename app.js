@@ -299,73 +299,31 @@
   }
 
   function renderAnalysis() {
-    const now = new Date();
     const period = reportPeriod();
     const income = data.summary.month_income;
     const expense = data.summary.month_expense;
     const netCashFlow = data.summary.month_net_cash_flow;
     const categories = data.summary.month_categories.map((item) => [item.category, item.amount]);
-    const month = new Intl.DateTimeFormat('vi-VN', { month:'long', year:'numeric' }).format(now);
-    const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString('vi-VN', { month:'long', year:'numeric' });
-    const largest = categories[0]?.[0] || '—';
-
-    // So sánh tháng trước
-    const cmp = data.comparison || {};
+    const periodStart = new Date(period.start);
+    const month = new Intl.DateTimeFormat('vi-VN', { month:'long', year:'numeric' }).format(periodStart);
+    const previousDate = new Date(periodStart.getFullYear(), periodStart.getMonth() - 1, 1);
+    const previousMonth = new Intl.DateTimeFormat('vi-VN', { month:'long', year:'numeric' }).format(previousDate);
+    const comparison = data.comparison || {};
     $('#analysisMonth').textContent = month;
     $('#analysisPeriodDescription').textContent = period.label;
     $('#analysisIncome').textContent = formatMoney(income);
     $('#analysisExpense').textContent = formatMoney(expense);
     $('#analysisNet').textContent = (netCashFlow >= 0 ? '+' : '−') + formatMoney(Math.abs(netCashFlow));
     $('#analysisNet').style.color = netCashFlow >= 0 ? 'var(--primary)' : 'var(--danger)';
-
-    // So sánh với tháng trước
-    if (cmp.income_variance != null || cmp.expense_variance != null) {
-      const incomeDiff = cmp.income_variance || 0;
-      const expenseDiff = cmp.expense_variance || 0;
-      const netDiff = cmp.net_variance || 0;
-      const incomeChangePct = cmp.income_change_pct;
-      const expenseChangePct = cmp.expense_change_pct;
-      const incomeChangeText = cmp.income_change_text || '';
-      const expenseChangeText = cmp.expense_change_text || '';
-
-      const compareCard = $('#comparisonCard');
-      compareCard.hidden = false;
-      compareCard.classList.add('compare-card');
-
-      const prevIncome = income - incomeDiff;
-      const prevExpense = expense - expenseDiff;
-
-      compareCard.innerHTML = `
-        <span class="compare-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span>
-        <div>
-          <p>SO SÁNH VỚI THÁNG TRƯỚC</p>
-          <small>${prevMonth}</small>
-        </div>
-        <b class="period-status" id="comparisonStatus"></b>
-        <div class="compare-items">
-          <div class="compare-item">
-            <span class="compare-label">Thu nhập</span>
-            <span class="compare-value">${formatMoney(prevIncome)}</span>
-            <span class="compare-change ${incomeDiff >= 0 ? 'up' : 'down'}">${incomeDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(incomeDiff))}</span>
-          </div>
-          <div class="compare-item">
-            <span class="compare-label">Chi tiêu</span>
-            <span class="compare-value">${formatMoney(prevExpense)}</span>
-            <span class="compare-change ${expenseDiff <= 0 ? 'up' : 'down'}">${expenseDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(expenseDiff))}</span>
-          </div>
-          <div class="compare-item">
-            <span class="compare-label">Dòng tiền</span>
-            <span class="compare-value">${netDiff >= 0 ? '+' : '−'}${formatMoney(Math.abs(netDiff))}</span>
-          </div>
-        </div>
-      `;
-      // The card is re-rendered from scratch, so look the status up again each time.
-      $('#comparisonStatus').textContent = netDiff > 0 ? 'TỐT HƠN THÁNG TRƯỚC'
-        : netDiff < 0 ? 'KÉM HƠN THÁNG TRƯỚC' : 'BẰNG THÁNG TRƯỚC';
-    } else {
-      $('#comparisonCard').hidden = true;
-      $('#comparisonActions').hidden = true;
-    }
+    $('#comparisonPeriodLabel').textContent = `${previousMonth} – ${month}`;
+    $('#comparisonChart').innerHTML = window.FinanceComparisonChart.render({
+      current: comparison.current,
+      previous: comparison.previous,
+      currentLabel: month,
+      previousLabel: previousMonth,
+      available: comparison.available,
+      formatMoney,
+    });
 
     const max = Math.max(income, expense);
     $('#incomeBar').style.width = max ? Math.max(income/max*100, income ? 4 : 0) + '%' : '0';
@@ -958,6 +916,34 @@
     );
     const netWorth = optionalFinancialNumber(totals.net_worth, 'net_worth', assetsValue - debtsValue);
     const liquidAssetsValue = optionalFinancialNumber(totals.liquid_assets_value, 'liquid_assets_value', cashValue);
+    const currentComparison = cmp.current == null ? null : financialObject(cmp.current, 'comparison.current');
+    const previousComparison = cmp.previous == null ? null : financialObject(cmp.previous, 'comparison.previous');
+    const comparisonAvailable = Boolean(currentComparison && previousComparison)
+      || ['income_variance', 'expense_variance', 'net_variance'].every((key) => cmp[key] != null);
+    const comparisonCurrentIncome = currentComparison
+      ? financialNumber(currentComparison.month_income, 'comparison.current.month_income')
+      : monthIncome;
+    const comparisonCurrentExpense = currentComparison
+      ? financialNumber(currentComparison.month_expense, 'comparison.current.month_expense')
+      : monthExpense;
+    const comparisonCurrentNet = currentComparison
+      ? optionalFinancialNumber(currentComparison.month_net_cash_flow, 'comparison.current.month_net_cash_flow', comparisonCurrentIncome - comparisonCurrentExpense)
+      : monthNetCashFlow;
+    const comparisonPreviousIncome = previousComparison
+      ? financialNumber(previousComparison.month_income, 'comparison.previous.month_income')
+      : comparisonAvailable ? comparisonCurrentIncome - financialNumber(cmp.income_variance, 'comparison.income_variance') : 0;
+    const comparisonPreviousExpense = previousComparison
+      ? financialNumber(previousComparison.month_expense, 'comparison.previous.month_expense')
+      : comparisonAvailable ? comparisonCurrentExpense - financialNumber(cmp.expense_variance, 'comparison.expense_variance') : 0;
+    const comparisonPreviousNet = previousComparison
+      ? optionalFinancialNumber(
+        previousComparison.month_net_cash_flow,
+        'comparison.previous.month_net_cash_flow',
+        comparisonPreviousIncome - comparisonPreviousExpense,
+      )
+      : comparisonAvailable
+        ? comparisonCurrentNet - financialNumber(cmp.net_variance, 'comparison.net_variance')
+        : 0;
     return {
       transactions: transactionPage.transactions,
       recentTransactions: recentPage.transactions,
@@ -996,9 +982,17 @@
         month_categories: monthCategories,
       },
       comparison: {
-        income_variance: optionalFinancialNumber(cmp.income_variance, 'comparison.income_variance', 0),
-        expense_variance: optionalFinancialNumber(cmp.expense_variance, 'comparison.expense_variance', 0),
-        net_variance: optionalFinancialNumber(cmp.net_variance, 'comparison.net_variance', 0),
+        available: comparisonAvailable,
+        current: {
+          income: comparisonCurrentIncome,
+          expense: comparisonCurrentExpense,
+          net: comparisonCurrentNet,
+        },
+        previous: {
+          income: comparisonPreviousIncome,
+          expense: comparisonPreviousExpense,
+          net: comparisonPreviousNet,
+        },
         income_change_pct: optionalFinancialNumber(cmp.income_change_pct, 'comparison.income_change_pct'),
         expense_change_pct: optionalFinancialNumber(cmp.expense_change_pct, 'comparison.expense_change_pct'),
         income_change_text: optionalText(cmp.income_change_text, 'comparison.income_change_text'),
@@ -2218,22 +2212,6 @@
   });
 
   $('#authGateRetry').addEventListener('click', () => { void checkAuthSession(); });
-
-  let currentPeriod = reportPeriod();
-
-  $('#prevMonthBtn').addEventListener('click', () => {
-    const prev = new Date(currentPeriod.start);
-    prev.setMonth(prev.getMonth() - 1);
-    currentPeriod = { start: prev.toISOString(), end: new Date(prev.getFullYear(), prev.getMonth() + 1, 1).toISOString(), label: prev.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' }) };
-    void loadSpaceData(activeSpace.id, filter);
-  });
-
-  $('#nextMonthBtn').addEventListener('click', () => {
-    const next = new Date(currentPeriod.end);
-    next.setMonth(next.getMonth() + 1);
-    currentPeriod = { start: currentPeriod.end, end: new Date(next.getFullYear(), next.getMonth() + 1, 1).toISOString(), label: next.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' }) };
-    void loadSpaceData(activeSpace.id, filter);
-  });
 
   navigate(new URLSearchParams(window.location.search).get('page') || 'overview', { history: false, scroll: false });
   updateCategories();

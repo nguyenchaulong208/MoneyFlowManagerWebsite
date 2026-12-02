@@ -14,6 +14,7 @@ const app = read('app.js');
 const html = read('index.html');
 const styles = read('styles.css');
 const readme = read('README.md');
+const comparisonChart = require('../comparison-chart.js');
 
 function splitTopLevelSqlList(sql) {
   const parts = [];
@@ -226,16 +227,22 @@ test('mobile layout keeps wealth breakdowns and account actions within narrow sc
   assert.match(styles, /grid-template-columns: minmax\(0, 1fr\);[\s\S]*?\.asset-breakdown > div span/);
   assert.match(styles, /#assetList \.item-row, #debtList \.item-row \{ display: grid/);
   assert.match(styles, /@media \(max-width: 370px\)/);
+  assert.match(styles, /\.comparison-chart \{ display: block; width: 100%;/);
+  assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?\.comparison-summary \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
 
 test('analysis keeps period comparison, cash-flow detail, and non-duplicated metrics', () => {
   assert.match(html, /id="analysisPeriodDescription"/);
-  assert.match(html, /id="comparisonCard"/);
+  assert.match(html, /id="comparisonChart"/);
+  assert.match(html, /id="comparisonHeading">So sánh hai tháng/);
   assert.match(html, /id="incomeBar"/);
   assert.match(html, /Chi tiêu theo danh mục/);
+  assert.match(html, /<script src="comparison-chart\.js"><\/script>/);
   const analysisRenderer = app.slice(app.indexOf('function renderAnalysis'), app.indexOf('function renderCategoryManager'));
   assert.doesNotMatch(analysisRenderer, /TỔNG TÀI SẢN|TÀI SẢN THANH KHOẢN|TỔNG NỢ|TÀI SẢN RÒNG|THU NHẬP TRONG KỲ|CHI TIÊU TRONG KỲ|DÒNG TIỀN RÒNG/);
   assert.doesNotMatch(analysisRenderer, /assets_by_type|liabilities_by_type|categoryDonut/);
+  assert.match(analysisRenderer, /FinanceComparisonChart\.render/);
+  assert.doesNotMatch(analysisRenderer, /comparisonCard|comparisonActions/);
   assert.match(html, /id="monthNet"/);
   assert.match(app, /monthNet'\)\.textContent/);
   assert.match(completionMigration, /'month_net_cash_flow', period_income - period_expense/);
@@ -243,6 +250,49 @@ test('analysis keeps period comparison, cash-flow detail, and non-duplicated met
   assert.match(app, /Dòng tiền ròng trong kỳ ÷ thu nhập trong kỳ/);
   assert.match(completionMigration, /period_expense \/ nullif\(period_income, 0\)/);
   assert.match(completionMigration, /\(period_income - period_expense\) \/ nullif\(period_income, 0\)/);
+});
+
+test('comparison chart plots real paired month aggregates and handles signed net cash flow', () => {
+  const chart = comparisonChart.render({
+    current: { income: 12000000, expense: 14500000, net: -2500000 },
+    previous: { income: 9000000, expense: 8000000, net: 1000000 },
+    currentLabel: 'tháng 12 năm 2026',
+    previousLabel: 'tháng 11 năm 2026',
+    available: true,
+    formatMoney: (amount) => `${amount.toLocaleString('vi-VN')} ₫`,
+  });
+
+  assert.match(chart, /role="img" aria-labelledby="comparisonChartTitle comparisonChartDescription"/);
+  assert.match(chart, /Thu nhập, chi tiêu và dòng tiền ròng theo tháng/);
+  assert.match(chart, /tháng 11 năm 2026/);
+  assert.match(chart, /tháng 12 năm 2026/);
+  assert.match(chart, /Dòng tiền ròng: tháng 11 năm 2026 \+1\.000\.000 ₫, tháng 12 năm 2026 −2\.500\.000 ₫/);
+  assert.match(chart, /class="comparison-summary"/);
+  assert.equal((chart.match(/class="comparison-bar /g) || []).length, 6);
+  assert.match(chart, /class="comparison-bar comparison-current"/);
+  assert.match(chart, /class="comparison-bar comparison-previous"/);
+  assert.match(chart, /<figcaption class="comparison-summary">/);
+});
+
+test('comparison chart distinguishes unavailable history from zero activity', () => {
+  const formatMoney = (amount) => `${amount} ₫`;
+  const unavailable = comparisonChart.render({
+    available: false, current: null, previous: null, currentLabel: 'tháng này', previousLabel: 'tháng trước', formatMoney,
+  });
+  assert.match(unavailable, /Chưa có dữ liệu so sánh giữa hai tháng/);
+  assert.doesNotMatch(unavailable, /<svg/);
+
+  const empty = comparisonChart.render({
+    current: { income: 0, expense: 0, net: 0 },
+    previous: { income: 0, expense: 0, net: 0 },
+    currentLabel: 'tháng 12',
+    previousLabel: 'tháng 11',
+    available: true,
+    formatMoney,
+  });
+  assert.match(empty, /Chưa có thu hoặc chi trong hai tháng/);
+  assert.match(empty, /comparison-zero-line/);
+  assert.equal((empty.match(/comparison-zero-point/g) || []).length, 6);
 });
 
 test('category and finance type labels can be renamed without rewriting transaction history', () => {
