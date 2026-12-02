@@ -8,9 +8,13 @@
     <meta name="description" content="Theo dõi thu chi, tài sản và mục tiêu tài chính của bạn." />
     <title>Dòng Tiền — Tài chính cá nhân</title>
     <link rel="icon" href="assets/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#mainContent">Bỏ qua điều hướng</a>
     <section class="auth-gate" id="authGate" aria-live="polite">
       <div class="auth-gate-card">
         <span class="brand-mark">d<span>·</span></span>
@@ -29,36 +33,65 @@
         </a>
         <p class="nav-caption">KHÔNG GIAN CỦA BẠN</p>
         <nav class="side-nav" aria-label="Điều hướng chính">
-          <button class="active" data-nav="overview"><span>◫</span>Tổng quan</button>
-          <button data-nav="transactions"><span>⇄</span>Giao dịch</button>
-          <button data-nav="assets"><span>▤</span>Tài sản & nợ</button>
-          <button data-nav="analysis"><span>⌁</span>Phân tích</button>
+          <button class="active" data-nav="overview" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span>Tổng quan</button>
+          <button data-nav="transactions"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span>Giao dịch</button>
+          <button data-nav="assets"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V20M3 20h18M8 8h3m-3 4h3m-3 4h3m3-8h2m-2 4h2m-2 4h2"/></svg></span>Tài sản & nợ</button>
+          <button data-nav="analysis"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span>Phân tích</button>
         </nav>
         <div class="sidebar-bottom">
-          <div class="sidebar-tip"><span>✦</span><b>Thói quen nhỏ,<br />tài chính vững vàng.</b><small>Mỗi giao dịch đều giúp bạn hiểu mình hơn.</small></div>
           <button class="profile-button" data-open-settings>
-            <span class="profile-avatar">◉</span><span><b>Tài khoản của bạn</b><small id="sidebarAccountStatus">Đang dùng trên thiết bị</small></span><i>⚙</i>
+            <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span><b>Tài khoản của bạn</b><small id="sidebarAccountStatus">Đang dùng trên thiết bị</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></i>
           </button>
         </div>
       </aside>
 
-      <main class="app-shell">
+      <main class="app-shell" id="mainContent" tabindex="-1">
         <header class="topbar">
-          <div><p class="eyebrow">THỨC TỈNH CÙNG DÒNG TIỀN</p><p class="topbar-caption">Một góc nhìn rõ ràng hơn về tài chính của bạn.</p></div>
+          <a class="topbar-brand" href="#overview" data-nav="overview" aria-label="Dòng Tiền — tổng quan">
+            <span class="brand-mark">d<span>·</span></span><span>Dòng Tiền<small>TÀI CHÍNH CÁ NHÂN</small></span>
+          </a>
           <label class="space-picker" id="spacePickerWrap" hidden>KHÔNG GIAN<select id="activeSpaceSelect" aria-label="Không gian tài chính"></select></label>
-          <button class="icon-button" data-open-settings aria-label="Cài đặt">⚙</button>
+          <button class="icon-button topbar-settings" data-open-settings aria-label="Mở cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
         </header>
         <div id="cloudStatus" class="cloud-status" role="status" hidden></div>
         <div id="storageNotice" class="storage-notice" role="status" hidden></div>
 
         <section class="page active" id="overviewPage" data-page="overview">
-                   <header class="page-heading">
-                     <div><p class="eyebrow">BỨC TRANH TÀI CHÍNH</p><h1>Tổng quan</h1></div>
-                     <span class="date-chip" id="todayLabel"></span>
-                   </header>
+          <header class="page-heading">
+            <div><p class="eyebrow">BỨC TRANH TÀI CHÍNH</p><h1>Tổng quan</h1><p class="page-subtitle" id="todayLabel"></p></div>
+            <button class="primary-button overview-add" type="button" data-open-form="transaction"><span aria-hidden="true">＋</span> Ghi giao dịch</button>
+          </header>
 
-                   <!-- Month at a glance -->
-                   <div class="month-at-a-glance">
+          <article class="balance-card">
+            <div class="balance-top">
+              <div><p class="balance-label">TÀI SẢN RÒNG</p><p class="balance-caption">Tổng tài sản sau khi trừ các khoản nợ</p></div>
+              <span class="balance-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 10 11l4 4 6-8"/><path d="M14 7h6v6"/></svg></span>
+            </div>
+            <strong id="netWorth" class="balance-value">0 ₫</strong>
+          </article>
+
+          <div class="overview-wealth-grid">
+            <article class="assets-kpi-card">
+              <div class="assets-kpi-heading">
+                <div><p class="balance-label">Tổng giá trị tài sản</p><p class="balance-caption">Số dư theo các loại tài sản</p></div>
+                <span class="balance-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V20M3 20h18M8 8h3m-3 4h3m-3 4h3m3-8h2m-2 4h2m-2 4h2"/></svg></span>
+              </div>
+              <strong id="overviewAssetTotal" class="balance-value">0 ₫</strong>
+              <div class="asset-breakdown" id="assetTypeBreakdown"></div>
+            </article>
+            <article class="liabilities-kpi-card">
+              <div class="assets-kpi-heading">
+                <div><p class="balance-label">Nợ phải trả</p><p class="balance-caption">Số dư theo các loại khoản nợ</p></div>
+                <span class="balance-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h3"/><path d="M7 4h13"/></svg></span>
+              </div>
+              <strong id="totalDebt" class="balance-value">0 ₫</strong>
+              <div class="liability-breakdown" id="liabilityTypeBreakdown"></div>
+            </article>
+          </div>
+
+          <section aria-labelledby="monthAtGlanceTitle">
+            <div class="section-heading dashboard-section-heading"><h2 id="monthAtGlanceTitle">Dòng tiền tháng này</h2></div>
+            <div class="month-at-a-glance">
                      <div class="stat-card income-card">
                        <div class="stat-heading"><span class="stat-icon income">↙</span><span class="stat-trend">THU NHẬP THÁNG</span></div>
                        <p>Thu nhập</p>
@@ -70,7 +103,7 @@
                        <strong id="monthExpense">0 ₫</strong>
                      </div>
                      <div class="stat-card savings-card">
-                       <div class="stat-heading"><span class="stat-icon savings">📊</span><span class="stat-trend">TỶ LỆ TIẾT KIỆM</span></div>
+                       <div class="stat-heading"><span class="stat-icon savings" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span><span class="stat-trend">TỶ LỆ TIẾT KIỆM</span></div>
                        <p>Tiết kiệm</p>
                        <strong id="savingsRate">0%</strong>
                        <div class="track" style="margin-top:6px"><i id="savingsBar" style="background: var(--gold)"></i></div>
@@ -80,35 +113,8 @@
                        <p>Dòng tiền ròng</p>
                        <strong id="monthNet">0 ₫</strong>
                      </div>
-                   </div>
-
-                   <article class="balance-card">
-                       <div class="balance-top">
-                         <div><p class="balance-label">TÀI SẢN RÒNG</p><p class="balance-caption">Tổng tài sản sau khi trừ các khoản nợ</p></div>
-                         <span class="balance-icon">↗</span>
-                       </div>
-                       <strong id="netWorth" class="balance-value">0 ₫</strong>
-                     </article>
-
-                      <div class="overview-wealth-grid">
-                      <article class="assets-kpi-card">
-                       <div class="assets-kpi-heading">
-                         <div><p class="balance-label">Tổng giá trị tài sản</p><p class="balance-caption">Tổng số dư theo các loại tài sản của bạn</p></div>
-                         <span class="balance-icon">▤</span>
-                       </div>
-                       <strong id="overviewAssetTotal" class="balance-value">0 ₫</strong>
-                       <div class="asset-breakdown" id="assetTypeBreakdown"></div>
-                     </article>
-
-                     <article class="liabilities-kpi-card">
-                       <div class="assets-kpi-heading">
-                         <div><p class="balance-label">Nợ phải trả</p><p class="balance-caption">Tổng số dư theo các loại khoản phải trả</p></div>
-                         <span class="balance-icon">▤</span>
-                       </div>
-                       <strong id="totalDebt" class="balance-value">0 ₫</strong>
-                         <div class="liability-breakdown" id="liabilityTypeBreakdown"></div>
-                     </article>
-                      </div>
+            </div>
+          </section>
 
                    <div class="recent-wrapper">
                      <div class="section-heading recent-heading">
@@ -118,7 +124,7 @@
                      <div class="recent-card" id="recentTransactions"></div>
                    </div>
 
-                   <p class="privacy-note"><span>◉</span><span id="privacyNoteText">Dữ liệu của bạn luôn được giữ riêng tư.</span></p>
+                   <p class="privacy-note"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span id="privacyNoteText">Dữ liệu của bạn luôn được giữ riêng tư.</span></p>
                  </section>
 
         <section class="page" id="transactionsPage" data-page="transactions">
@@ -151,11 +157,11 @@
 
         <section class="page" id="analysisPage" data-page="analysis">
           <header class="page-heading"><div><p class="eyebrow">BÁO CÁO CÁ NHÂN</p><h1>Phân tích</h1><p class="page-subtitle">Những tín hiệu hữu ích từ thói quen chi tiêu.</p></div></header>
-          <article class="period-card"><span>◷</span><div><p>KỲ BÁO CÁO</p><strong id="analysisMonth"></strong><small id="analysisPeriodDescription"></small></div><b class="period-status">THÁNG NÀY</b></article>
+          <article class="period-card"><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><div><p>KỲ BÁO CÁO</p><strong id="analysisMonth"></strong><small id="analysisPeriodDescription"></small></div><b class="period-status">THÁNG NÀY</b></article>
           <article class="panel"><div class="panel-title"><h2>Thu và chi</h2><span>₫ VND</span></div><div class="bar-line"><span>Thu nhập</span><strong id="analysisIncome" class="green"></strong></div><div class="track"><i id="incomeBar" class="income-bar"></i></div><div class="bar-line second"><span>Chi tiêu</span><strong id="analysisExpense" class="red"></strong></div><div class="track"><i id="expenseBar" class="expense-bar"></i></div><div class="net-row"><span>Dòng tiền ròng</span><strong id="analysisNet"></strong></div></article>
           <!-- So sánh với tháng trước -->
           <article class="period-card" id="comparisonCard" hidden>
-            <span>⇄</span>
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span>
             <div>
               <p>SO SÁNH VỚI THÁNG TRƯỚC</p>
               <small id="comparisonMonth"></small>
@@ -174,15 +180,15 @@
     </div>
 
     <nav class="bottom-nav" id="appBottomNav" aria-label="Điều hướng chính" hidden>
-      <button class="active" data-nav="overview"><span>◫</span><small>Tổng quan</small></button>
-      <button data-nav="transactions"><span>⇄</span><small>Giao dịch</small></button>
-      <button data-nav="assets"><span>▤</span><small>Tài sản</small></button>
-      <button data-nav="analysis"><span>⌁</span><small>Phân tích</small></button>
+      <button class="active" data-nav="overview" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><small>Tổng quan</small></button>
+      <button data-nav="transactions"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span><small>Giao dịch</small></button>
+      <button data-nav="assets"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V20M3 20h18M8 8h3m-3 4h3m-3 4h3m3-8h2m-2 4h2m-2 4h2"/></svg></span><small>Tài sản</small></button>
+      <button data-nav="analysis"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span><small>Phân tích</small></button>
     </nav>
 
     <div class="modal" id="formModal" hidden>
       <button class="modal-backdrop" data-close-form aria-label="Đóng"></button>
-      <form class="form-sheet" id="financeForm">
+      <form class="form-sheet" id="financeForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" tabindex="-1">
         <div class="handle"></div><div class="sheet-heading"><div><p class="eyebrow">CẬP NHẬT SỔ TÀI CHÍNH</p><h2 id="formTitle">Ghi giao dịch</h2></div><button type="button" data-close-form aria-label="Đóng">×</button></div>
         <div id="transactionTypeGroup" class="segment segment-3"><button type="button" class="active" data-type="expense">Chi tiêu</button><button type="button" data-type="income">Thu nhập</button><button type="button" data-type="transfer">Chuyển khoản</button></div>
         <label><span id="amountLabelText">SỐ TIỀN</span><input id="amountInput" name="amount" inputmode="numeric" placeholder="0" required /></label>
@@ -204,18 +210,18 @@
 
     <div class="modal" id="settingsModal" hidden>
       <button class="modal-backdrop" data-close-settings aria-label="Đóng"></button>
-      <section class="settings-panel" aria-labelledby="settingsTitle">
+      <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
         <header class="sheet-heading"><div><p class="eyebrow">CÁ NHÂN HÓA</p><h2 id="settingsTitle">Cài đặt</h2></div><button data-close-settings aria-label="Đóng">×</button></header>
         <nav class="settings-tabs" role="tablist" aria-label="Nhóm cài đặt">
-          <button type="button" role="tab" class="active" data-settings-tab="account" aria-selected="true">Tài khoản</button>
-          <button type="button" role="tab" data-settings-tab="family" aria-selected="false">Gia đình</button>
-          <button type="button" role="tab" data-settings-tab="categories" aria-selected="false">Danh mục</button>
-          <button type="button" role="tab" data-settings-tab="data" aria-selected="false">Dữ liệu</button>
+          <button type="button" role="tab" class="active" id="accountTab" data-settings-tab="account" aria-controls="accountPane" aria-selected="true" tabindex="0">Tài khoản</button>
+          <button type="button" role="tab" id="familyTab" data-settings-tab="family" aria-controls="familyPane" aria-selected="false" tabindex="-1">Gia đình</button>
+          <button type="button" role="tab" id="categoriesTab" data-settings-tab="categories" aria-controls="categoriesPane" aria-selected="false" tabindex="-1">Danh mục</button>
+          <button type="button" role="tab" id="dataTab" data-settings-tab="data" aria-controls="dataPane" aria-selected="false" tabindex="-1">Dữ liệu</button>
         </nav>
         <div class="settings-body">
-        <div class="settings-pane" data-settings-pane="account">
+        <div class="settings-pane" id="accountPane" data-settings-pane="account" role="tabpanel" aria-labelledby="accountTab" tabindex="0">
         <section class="account-card">
-          <div class="account-card-heading"><span class="account-icon">◉</span><div><b>Kết nối tài khoản</b><small id="connectionSummary">Đang lưu dữ liệu trên thiết bị này</small></div></div>
+          <div class="account-card-heading"><span class="account-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><div><b>Kết nối tài khoản</b><small id="connectionSummary">Đang lưu dữ liệu trên thiết bị này</small></div></div>
           <p id="cloudSetupHint" class="setup-hint">Kết nối Supabase để đồng bộ dữ liệu giữa các thiết bị. Bạn cần tạo dự án và cài đặt thông tin công khai trong tệp cấu hình.</p>
           <form id="authForm" hidden>
             <label>EMAIL<input id="authEmail" type="email" autocomplete="email" placeholder="ban@email.com" required /></label>
@@ -228,7 +234,7 @@
           <button class="action-row import-local-row" id="uploadLocalData" hidden><span>⇧</span><div><b>Chuyển dữ liệu trên thiết bị</b><small>Tải dữ liệu hiện có lên tài khoản Supabase</small></div><i>›</i></button>
         </section>
         </div>
-        <div class="settings-pane" data-settings-pane="family" hidden>
+        <div class="settings-pane" id="familyPane" data-settings-pane="family" role="tabpanel" aria-labelledby="familyTab" tabindex="0" hidden>
         <p class="hint family-login-hint">Đăng nhập để dùng không gian gia đình.</p>
         <section class="family-card" id="familyControls" hidden>
           <div class="family-heading"><div><p class="eyebrow">THEO DÕI CÙNG NHAU</p><h3>Không gian gia đình</h3></div></div>
@@ -273,7 +279,7 @@
           <p class="form-error" id="inviteError" role="alert" hidden></p>
         </section>
         </div>
-        <div class="settings-pane" data-settings-pane="categories" hidden>
+        <div class="settings-pane" id="categoriesPane" data-settings-pane="categories" role="tabpanel" aria-labelledby="categoriesTab" tabindex="0" hidden>
         <section class="category-settings">
           <h3>DANH MỤC GIAO DỊCH</h3>
           <details class="add-details"><summary>＋ Thêm danh mục mới</summary>
@@ -302,7 +308,7 @@
           <p class="hint">Loại chưa dùng sẽ được xóa; loại đang được khoản mục sử dụng sẽ lưu trữ và giữ nguyên lịch sử.</p>
         </section>
         </div>
-        <div class="settings-pane" data-settings-pane="data" hidden>
+        <div class="settings-pane" id="dataPane" data-settings-pane="data" role="tabpanel" aria-labelledby="dataTab" tabindex="0" hidden>
         <h3>DỮ LIỆU CỦA BẠN</h3>
         <button class="action-row" id="exportBackup"><span>⇧</span><div><b>Sao lưu ra tệp JSON</b><small>Tạo bản sao lưu dữ liệu hiện tại</small></div><i>›</i></button>
         <button class="action-row" id="importBackup"><span>⇩</span><div><b>Khôi phục từ tệp JSON</b><small>Tệp sao lưu thay thế dữ liệu hiện tại</small></div><i>›</i></button>

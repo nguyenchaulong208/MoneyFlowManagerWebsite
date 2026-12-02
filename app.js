@@ -24,6 +24,7 @@
   let activeSpace = null;
   let spaces = [];
   let editingItem = null;
+  let modalTrigger = null;
   let authLoading = true;
   let loadingUserId = null;
   let authGeneration = 0;
@@ -228,13 +229,13 @@
     const flowsOut = (leg) => (leg.kind === 'asset') === (leg.effect === 'decrease');
     const flow = transactionLegs(item).sort((a, b) => Number(flowsOut(b)) - Number(flowsOut(a))).map(accountName);
     return `<div class="transaction-row ${positive ? 'income' : ''}">
-      <span class="icon">${positive ? '↗' : '◈'}</span><span class="transaction-main"><b>${escapeHtml(item.note || item.category)}</b><small>${escapeHtml(item.category)} · ${escapeHtml(date)}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
+      <span class="icon" aria-hidden="true">${positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || item.category)}</b><small>${escapeHtml(item.category)} · ${escapeHtml(date)}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
       <span class="transaction-amount ${positive ? 'income' : ''}">${positive ? '+' : '−'}${formatMoney(item.amount)}</span>
       ${deletable ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
   }
 
   function empty(title, detail) {
-    return `<div class="empty"><span>⌂</span><b>${escapeHtml(title)}</b><p>${escapeHtml(detail)}</p></div>`;
+    return `<div class="empty"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.5"/></svg></span><b>${escapeHtml(title)}</b><p>${escapeHtml(detail)}</p></div>`;
   }
 
   function renderOverview() {
@@ -281,18 +282,18 @@
     return '';
   }
 
-  const CATEGORY_COLORS = ['#2f715f', '#c4934b', '#5f87b0', '#b45d52', '#8a7bb0', '#4f9a86', '#d0a76b', '#7a8a80'];
+  const CATEGORY_COLORS = ['#1e3a8a', '#2563eb', '#475569', '#a16207', '#0f766e', '#64748b'];
 
   function renderAssets() {
-    $('#assetList').innerHTML = data.assets.length ? data.assets.map((asset) => `<div class="item-row"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.account_type_label || asset.kind)}${asset.is_liquid ? ' · Thanh khoản' : ''}${shareNote(asset)}</small></span><span class="item-amount">${formatMoney(asset.value)}</span>${asset.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="asset" data-edit-id="${escapeHtml(asset.id)}">Sửa</button><button type="button" data-delete-asset="${escapeHtml(asset.id)}" aria-label="Xóa tài sản">Xóa</button></span>`}</div>`).join('') : empty('Chưa có tài sản', 'Thêm tiền mặt, khoản tiết kiệm, khoản đầu tư hoặc tài sản khác.');
-    $('#debtList').innerHTML = data.debts.length ? data.debts.map((debt) => `<div class="item-row debt"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(debt.name)}</b><small>${escapeHtml(debt.account_type_label || debt.kind)}${debt.dueDate ? ' · Hạn ' + escapeHtml(debt.dueDate) : ''}${shareNote(debt)}</small></span><span class="item-amount">${formatMoney(debt.amount)}</span>${debt.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="debt" data-edit-id="${escapeHtml(debt.id)}">Sửa</button><button type="button" data-delete-debt="${escapeHtml(debt.id)}" aria-label="Xóa khoản phải trả">Xóa</button></span>`}</div>`).join('') : empty('Chưa có khoản nợ', 'Theo dõi dư nợ thẻ tín dụng, vay hoặc trả góp tại đây.');
+    $('#assetList').innerHTML = data.assets.length ? data.assets.map((asset) => `<div class="item-row"><span class="item-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V20M3 20h18M8 8h3m-3 4h3m-3 4h3m3-8h2m-2 4h2"/></svg></span><span class="item-main"><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.account_type_label || asset.kind)}${asset.is_liquid ? ' · Thanh khoản' : ''}${shareNote(asset)}</small></span><span class="item-amount">${formatMoney(asset.value)}</span>${asset.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="asset" data-edit-id="${escapeHtml(asset.id)}">Sửa</button><button type="button" data-delete-asset="${escapeHtml(asset.id)}" aria-label="Xóa tài sản">Xóa</button></span>`}</div>`).join('') : empty('Chưa có tài sản', 'Thêm tiền mặt, khoản tiết kiệm, khoản đầu tư hoặc tài sản khác.');
+    $('#debtList').innerHTML = data.debts.length ? data.debts.map((debt) => `<div class="item-row debt"><span class="item-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h3"/><path d="M7 4h13"/></svg></span><span class="item-main"><b>${escapeHtml(debt.name)}</b><small>${escapeHtml(debt.account_type_label || debt.kind)}${debt.dueDate ? ' · Hạn ' + escapeHtml(debt.dueDate) : ''}${shareNote(debt)}</small></span><span class="item-amount">${formatMoney(debt.amount)}</span>${debt.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="debt" data-edit-id="${escapeHtml(debt.id)}">Sửa</button><button type="button" data-delete-debt="${escapeHtml(debt.id)}" aria-label="Xóa khoản phải trả">Xóa</button></span>`}</div>`).join('') : empty('Chưa có khoản nợ', 'Theo dõi dư nợ thẻ tín dụng, vay hoặc trả góp tại đây.');
     $('#loadMoreAssets').hidden = !data.hasMoreAssets;
     $('#loadMoreDebts').hidden = !data.hasMoreDebts;
     $('#movementList').innerHTML = data.movements.length ? data.movements.map((movement) => {
       const date = new Date(movement.occurred_at).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
       const movementNotes = { 'Balance edit via legacy client': 'Cập nhật số dư' };
       const labels = { opening:'Số dư ban đầu', adjustment:'Điều chỉnh', purchase:'Mua tài sản', transfer:'Chuyển khoản', borrowing:'Vay mới', repayment:'Trả nợ', transaction:'Giao dịch', transaction_reversal:'Đảo giao dịch', restore_adjustment:'Điều chỉnh khôi phục' };
-      return `<div class="item-row movement-row"><span class="item-icon">↕</span><span class="item-main"><b>${escapeHtml(movement.account_name)}</b><small>${escapeHtml(labels[movement.movement_type] || movement.movement_type)} · ${escapeHtml(date)}${movement.note ? ' · ' + escapeHtml(movementNotes[movement.note] || movement.note) : ''}${movement.source_space_name ? ' · từ ' + escapeHtml(movement.source_space_name) : ''}</small></span><span class="item-amount ${movement.amount < 0 ? 'negative' : ''}">${movement.amount >= 0 ? '+' : '−'}${formatMoney(Math.abs(movement.amount))}</span></div>`;
+      return `<div class="item-row movement-row"><span class="item-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h10m0 0-3-3m3 3-3 3M17 17H7m0 0 3 3m-3-3 3-3"/></svg></span><span class="item-main"><b>${escapeHtml(movement.account_name)}</b><small>${escapeHtml(labels[movement.movement_type] || movement.movement_type)} · ${escapeHtml(date)}${movement.note ? ' · ' + escapeHtml(movementNotes[movement.note] || movement.note) : ''}${movement.source_space_name ? ' · từ ' + escapeHtml(movement.source_space_name) : ''}</small></span><span class="item-amount ${movement.amount < 0 ? 'negative' : ''}">${movement.amount >= 0 ? '+' : '−'}${formatMoney(Math.abs(movement.amount))}</span></div>`;
     }).join('') : empty('Chưa có biến động số dư', 'Các khoản điều chỉnh, chuyển khoản và giao dịch liên kết sẽ được lưu tại đây.');
     $('#loadMoreMovements').hidden = !data.hasMoreMovements;
   }
@@ -335,7 +336,7 @@
       const prevExpense = expense - expenseDiff;
 
       compareCard.innerHTML = `
-        <span class="compare-icon">⇄</span>
+        <span class="compare-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span>
         <div>
           <p>SO SÁNH VỚI THÁNG TRƯỚC</p>
           <small>${prevMonth}</small>
@@ -1227,10 +1228,22 @@
     }
   }
 
-  function navigate(page) {
-    $$('.page').forEach((item) => item.classList.toggle('active', item.dataset.page === page));
-    $$('[data-nav]').forEach((item) => item.classList.toggle('active', item.dataset.nav === page));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const validPages = new Set(['overview', 'transactions', 'assets', 'analysis']);
+  function navigate(page, { history = true, scroll = true } = {}) {
+    const target = validPages.has(page) ? page : 'overview';
+    if (history && new URLSearchParams(window.location.search).get('page') !== target) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('page', target);
+      window.history.pushState({ financePage: target }, '', url);
+    }
+    $$('.page').forEach((item) => item.classList.toggle('active', item.dataset.page === target));
+    $$('[data-nav]').forEach((item) => {
+      const active = item.dataset.nav === target;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute?.('aria-current', 'page');
+      else item.removeAttribute?.('aria-current');
+    });
+    if (scroll) window.scrollTo({ top: 0 });
   }
 
   const purposeOptions = {
@@ -1402,7 +1415,8 @@
     $('#transactionTypeGroup').classList.toggle('segment-3', visible);
   }
 
-  function openForm(mode) {
+  function openForm(mode, event) {
+    modalTrigger = event?.currentTarget || document.activeElement;
     editingItem = null;
     formMode = mode;
     transactionType = 'expense';
@@ -1428,6 +1442,7 @@
     updateCategories();
     renderTransactionFields();
     $('#formModal').hidden = false;
+    $('#amountInput').focus();
   }
 
   function editItem(kind, id) {
@@ -1497,7 +1512,62 @@
   }
 
 
-  function closeForm() { $('#formModal').hidden = true; }
+  function restoreModalFocus() {
+    if (modalTrigger?.isConnected) modalTrigger.focus();
+    modalTrigger = null;
+  }
+
+  function openSettings(event) {
+    modalTrigger = event?.currentTarget || document.activeElement;
+    renderConnection();
+    $('#settingsModal').hidden = false;
+    $('[data-settings-tab].active').focus();
+  }
+
+  function closeSettings() {
+    $('#settingsModal').hidden = true;
+    restoreModalFocus();
+  }
+
+  function closeForm() {
+    $('#formModal').hidden = true;
+    restoreModalFocus();
+  }
+
+  function visibleDialog() {
+    if (!$('#formModal').hidden) return $('#financeForm');
+    if (!$('#settingsModal').hidden) return $('.settings-panel');
+    return null;
+  }
+
+  document.addEventListener('keydown', (event) => {
+    const dialog = visibleDialog();
+    if (!dialog) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (dialog.id === 'financeForm') closeForm();
+      else closeSettings();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...dialog.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((element) => !element.closest('[hidden]'));
+    if (!focusable.length) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 
   async function deleteBy(id, kind) {
     if (!hasCloudSession()) return;
@@ -1533,11 +1603,14 @@
   }
 
   $$('[data-nav]').forEach((button) => button.addEventListener('click', (event) => { event.preventDefault(); navigate(button.dataset.nav); }));
-  $$('[data-open-form]').forEach((button) => button.addEventListener('click', () => openForm(button.dataset.openForm)));
+  $$('[data-open-form]').forEach((button) => button.addEventListener('click', (event) => openForm(button.dataset.openForm, event)));
   $('#activeSpaceSelect').addEventListener('change', (event) => { void switchSpace(event.target.value); });
   $$('[data-close-form]').forEach((button) => button.addEventListener('click', closeForm));
-  $$('[data-open-settings]').forEach((button) => button.addEventListener('click', () => { renderConnection(); $('#settingsModal').hidden = false; }));
-  $$('[data-close-settings]').forEach((button) => button.addEventListener('click', () => { $('#settingsModal').hidden = true; }));
+  $$('[data-open-settings]').forEach((button) => button.addEventListener('click', openSettings));
+  $$('[data-close-settings]').forEach((button) => button.addEventListener('click', closeSettings));
+  window.addEventListener?.('popstate', () => {
+    navigate(new URLSearchParams(window.location.search).get('page') || 'overview', { history: false });
+  });
   $$('[data-filter]').forEach((button) => button.addEventListener('click', async () => {
     filter = button.dataset.filter;
     $$('[data-filter]').forEach((item) => item.classList.toggle('active', item === button));
@@ -2080,8 +2153,19 @@
       const active = item === tab;
       item.classList.toggle('active', active);
       item.setAttribute('aria-selected', String(active));
+      item.tabIndex = active ? 0 : -1;
     });
     document.querySelectorAll('[data-settings-pane]').forEach((pane) => { pane.hidden = pane.dataset.settingsPane !== tab.dataset.settingsTab; });
+  });
+  document.querySelector('.settings-tabs').addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tabs = $$('[data-settings-tab]');
+    const current = tabs.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+      : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
   });
 
   $('#joinInviteForm').addEventListener('submit', async (event) => {
@@ -2151,6 +2235,7 @@
     void loadSpaceData(activeSpace.id, filter);
   });
 
+  navigate(new URLSearchParams(window.location.search).get('page') || 'overview', { history: false, scroll: false });
   updateCategories();
   renderAll();
   renderConnection();

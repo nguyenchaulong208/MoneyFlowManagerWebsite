@@ -290,3 +290,28 @@ test('list_space_transactions SELECT matches its declared return type', () => {
     );
   }
 });
+
+test('finance UI uses the responsive data-first design system and accessible navigation', () => {
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=IBM\+Plex\+Sans/);
+  assert.match(html, /class="skip-link" href="#mainContent"/);
+  assert.match(html, /id="mainContent" tabindex="-1"/);
+  assert.ok(html.indexOf('class="balance-card"') < html.indexOf('class="month-at-a-glance"'));
+  assert.match(html, /data-nav="overview" aria-current="page"/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="formTitle"/);
+  assert.match(html, /role="tabpanel" aria-labelledby="categoriesTab"/);
+  assert.match(app, /history\.pushState\(\{ financePage: target \}/);
+  assert.match(app, /addEventListener\?\.\('popstate'/);
+  assert.match(app, /event\.key === 'ArrowRight'/);
+  assert.match(app, /function visibleDialog\(\)/);
+  assert.match(app, /if \(event\.key === 'Escape'\)/);
+  assert.match(styles, /--bg: #f8fafc/);
+  assert.match(styles, /--primary: #1e3a8a/);
+  assert.match(styles, /--muted: #475569/);
+  assert.match(styles, /--danger: #dc2626/);
+  assert.match(styles, /--gold: #a16207/);
+  assert.match(styles, /@media \(max-width: 900px\)/);
+  assert.match(styles, /@media \(max-width: 560px\)/);
+  assert.match(styles, /@media \(orientation: landscape\) and \(max-height: 520px\)/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(styles, /min-height: 44px/);
+});
