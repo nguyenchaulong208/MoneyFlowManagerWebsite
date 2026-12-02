@@ -775,3 +775,17 @@ form [hidden] { display: none !important; }
   .settings-body { padding: 2px 18px 20px; }
 }
 @media (min-width: 720px) { .settings-body { padding-right: 14px; } }
+/* Family tab: bounded lists */
+#shareAccountList, #memberList, #inviteList { max-height: 260px; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; }
+#memberList, #inviteList { max-height: 200px; }
+#shareAccountList .member-row, #memberList .member-row, #inviteList .member-row { margin-bottom: 6px; background: #fff; }
+#shareAccountList .list-group { background: var(--surface-soft); }
+
+.fam-section { margin: 12px 0 0; border-top: 1px solid var(--line); }
+.fam-section>summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--ink); font-size: 13.5px; font-weight: 750; cursor: pointer; list-style: none; }
+.fam-section>summary::-webkit-details-marker { display: none; }
+.fam-section>summary::after { content: "›"; color: var(--muted); font-size: 20px; font-weight: 400; transition: transform .15s; }
+.fam-section[open]>summary::after { transform: rotate(90deg); }
+.fam-section[hidden] { display: none; }
+.fam-section>.hint { margin-top: 0; }
+.fam-section>.member-list { padding-bottom: 6px; }
