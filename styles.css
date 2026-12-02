@@ -68,13 +68,6 @@ h2 { color: var(--ink); }
 .balance-caption { margin: 7px 0 0; color: #aec8b8; font-size: 11px; }
 .balance-icon { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; background: rgba(255,255,255,.1); color: #e1eee5; font-size: 17px; }
 .balance-value { position: relative; z-index: 1; display: block; margin: 24px 0 22px; font-size: clamp(29px, 4vw, 39px); font-weight: 650; letter-spacing: -.8px; }
-.balance-footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 24px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.19); }
-.balance-footer>div:not(.balance-divider) { display: grid; grid-template-columns: 7px auto; align-items: center; column-gap: 8px; }
-.balance-footer p { margin: 0; color: #bed4c6; font-size: 10px; }
-.balance-footer strong { grid-column: 2; margin-top: 5px; font-size: 13px; font-weight: 650; }
-.balance-dot { width: 7px; height: 7px; border-radius: 50%; background: #c1e3bd; }
-.balance-dot.muted { background: #e2ba87; }
-.balance-divider { width: 1px; height: 28px; background: rgba(255,255,255,.2); }
 .balance-orbit { position: absolute; width: 230px; height: 230px; border: 1px solid rgba(255,255,255,.06); border-radius: 50%; }
 .orbit-one { right: -48px; top: -105px; }
 .orbit-two { right: 3px; top: -62px; }
@@ -112,10 +105,6 @@ h2 { color: var(--ink); }
 .month-at-a-glance .stat-card .track { height: 6px; margin-top: 7px; }
 .balance-card { position: relative; overflow: hidden; min-height: 242px; padding: 27px 30px 22px; border-radius: 23px; background: linear-gradient(115deg, #1d4d41, #2d6d59 64%, #397861); box-shadow: 0 17px 33px rgba(33, 75, 61, .15); color: #fff; }
 .balance-card .balance-value { position: relative; z-index: 1; display: block; margin: 24px 0 22px; font-size: clamp(34px, 4.5vw, 44px); font-weight: 650; letter-spacing: -.8px; }
-.balance-card .balance-footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 24px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.19); }
-.balance-card .balance-footer>div { display: grid; grid-template-columns: 7px auto; align-items: center; column-gap: 8px; }
-.balance-card .balance-footer p { margin: 0; color: #bed4c6; font-size: 10px; }
-.balance-card .balance-footer strong { grid-column: 2; margin-top: 5px; font-size: 13px; font-weight: 650; }
 .balance-card .balance-orbit { position: absolute; width: 230px; height: 230px; border: 1px solid rgba(255,255,255,.06); border-radius: 50%; }
 .balance-card .balance-orbit.orbit-one { right: -48px; top: -105px; }
 .balance-card .balance-orbit.orbit-two { right: 3px; top: -62px; }
@@ -135,14 +124,6 @@ h2 { color: var(--ink); }
 .comparison-card .period-status { margin-left: auto; padding: 7px 9px; border-radius: 8px; background: #f4f6f2; color: var(--primary); font-size: 8px; letter-spacing: .5px; max-width: 200px; white-space: nowrap; }
 .comparison-actions { display: flex; gap: 10px; margin-top: 12px; }
 .comparison-actions .small-button { min-height: 38px; padding: 0 14px; font-size: 10px; }
-.category-donut { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; margin-top: 16px; }
-.category-donut .donut-wrap { position: relative; width: 160px; height: 160px; border-radius: 50%; box-shadow: 0 2px 8px rgba(35,54,46,.08); }
-.category-donut .donut-center { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; }
-.category-donut .donut-center b { font-size: 18px; font-weight: 750; }
-.category-donut .donut-center small { font-size: 9px; color: var(--muted); }
-.category-donut .donut-legend { display: grid; gap: 8px; }
-.category-donut .legend-item { display: flex; align-items: center; gap: 10px; font-size: 10px; }
-.category-donut .legend-item .swatch { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
 .transaction-row { display: flex; align-items: center; width: 100%; min-height: 67px; padding: 9px 0; border: 0; border-bottom: 1px solid #eef0eb; background: transparent; color: var(--ink); text-align: left; }
 .transaction-row:last-child { border-bottom: 0; }
 .transaction-row .icon { display: grid; flex: 0 0 auto; place-items: center; width: 39px; height: 39px; margin-right: 12px; border: 1px solid #ecefe9; border-radius: 13px; background: #f6f7f4; color: #6d8076; font-size: 15px; }
@@ -172,14 +153,6 @@ h2 { color: var(--ink); }
 .load-more-button { display: block; margin: 12px auto; }
 .form-help { display: block; margin-top: -7px; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .hint { margin: 13px 0; color: var(--muted); font-size: 9px; text-align: center; }
-.net-card { display: flex; align-items: center; justify-content: space-between; min-height: 156px; padding: 23px 26px; border-radius: 20px; background: linear-gradient(115deg, #1d4d41, #32735e); box-shadow: 0 13px 28px rgba(33,75,61,.12); color: #fff; }
-.net-card>div:first-child>p { margin: 0 0 10px; color: #c9ded0; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; }
-.net-card>div:first-child>strong { font-size: 29px; letter-spacing: -.5px; }
-.net-breakdown { display: flex; align-items: center; gap: 20px; padding-left: 22px; border-left: 1px solid rgba(255,255,255,.2); }
-.net-breakdown div { display: grid; gap: 7px; }
-.net-breakdown span { color: #c1d8c8; font-size: 9px; }
-.net-breakdown b { font-size: 12px; }
-.net-breakdown i { width: 1px; height: 30px; background: rgba(255,255,255,.2); }
 .small-button { padding: 9px 12px; border: 1px solid transparent; border-radius: 10px; font-size: 10px; font-weight: 700; }
 .small-button.success { background: var(--primary-soft); color: var(--primary); }
 .small-button.danger { background: var(--danger-soft); color: var(--danger); }
@@ -201,7 +174,7 @@ h2 { color: var(--ink); }
 .liquid-type-option, .liquid-toggle { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 9px; }
 .liquid-type-option input, .liquid-toggle input { width: auto; margin: 0; }
 .member-row .liquid-toggle { white-space: nowrap; }
-.period-card, .panel, .insight-card { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.period-card, .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
 .period-card { display: flex; align-items: center; gap: 12px; padding: 15px 17px; }
 .period-card>span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--primary-soft); color: var(--primary); font-size: 17px; }
 .period-card p { margin: 0 0 4px; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1px; }
@@ -224,11 +197,6 @@ h2 { color: var(--ink); }
 .expense-bar { background: #cf8174; }
 .net-row { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 10px; }
 .net-row span { color: var(--muted); }
-.insight-card { display: flex; gap: 12px; margin-top: 13px; padding: 17px; border-color: #e5eee7; background: #f0f5ef; }
-.insight-icon { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #e0ede2; color: var(--primary); }
-.insight-card h2 { margin: 2px 0 7px; color: var(--primary-deep); font-size: 11px; }
-.insight-card p { margin: 0 0 8px; color: var(--ink-soft); font-size: 11px; line-height: 1.55; }
-.insight-card small { color: var(--muted); font-size: 9px; }
 .content-title { margin: 25px 0 11px; font-size: 14px; }
 .category-row { padding: 13px 15px; border: 1px solid var(--line); border-bottom: 0; background: var(--surface); }
 .category-row:first-child { border-radius: 14px 14px 0 0; }
@@ -339,8 +307,6 @@ form input, form select { display: block; width: 100%; height: 46px; margin-top:
   .app-layout { grid-template-columns: 205px minmax(0, 1fr); }
   .sidebar { padding-right: 16px; padding-left: 16px; }
   .app-shell { padding-right: 32px; padding-left: 32px; }
-  .net-card { align-items: flex-start; flex-direction: column; gap: 19px; }
-  .net-breakdown { width: 100%; padding: 14px 0 0; border-top: 1px solid rgba(255,255,255,.2); border-left: 0; }
 }
 @media (max-width: 680px) {
   body { background: #f6f7f3; }
@@ -355,8 +321,6 @@ form input, form select { display: block; width: 100%; height: 46px; margin-top:
   .date-chip { padding: 8px 9px; font-size: 9px; }
   .balance-card { min-height: 224px; padding: 22px 21px 19px; border-radius: 20px; }
   .balance-value { margin: 21px 0 19px; font-size: 31px; }
-  .balance-footer { gap: 15px; }
-  .balance-footer strong { font-size: 11px; }
   .section-heading { margin-top: 24px; }
   .stats-grid { gap: 10px; }
   .stat-card { min-height: 117px; padding: 12px; }
@@ -374,10 +338,6 @@ form input, form select { display: block; width: 100%; height: 46px; margin-top:
   .summary-total strong { font-size: 12px; }
   .filters { width: 100%; }
   .filters button { flex: 1; min-width: 0; padding-right: 5px; padding-left: 5px; font-size: 9px; }
-  .net-card { min-height: unset; padding: 20px; }
-  .net-card>div:first-child>strong { font-size: 26px; }
-  .net-breakdown { gap: 17px; }
-  .net-breakdown b { font-size: 10px; }
   .settings-panel { padding-right: 20px; padding-left: 20px; }
 }
 @media (max-width: 370px) {
@@ -475,7 +435,6 @@ h1 { font-size: 30px; letter-spacing: -.9px; }
 }
 .balance-card .balance-value { font-variant-numeric: tabular-nums; }
 .balance-card .balance-icon { border-radius: 50%; }
-.balance-footer { gap: 28px; }
 
 .overview-wealth-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; }
 .assets-kpi-card, .liabilities-kpi-card {
@@ -555,13 +514,11 @@ h1 { font-size: 30px; letter-spacing: -.9px; }
 .transaction-row:hover { background: #fafbf8; }
 .transaction-row .icon { border-radius: 14px; }
 .empty { border-color: #dce5dc; background: #fbfcfa; }
-.summary-card, .period-card, .panel, .insight-card { border-color: var(--line); border-radius: 19px; box-shadow: 0 6px 20px rgba(28, 43, 36, .035); }
+.summary-card, .period-card, .panel { border-color: var(--line); border-radius: 19px; box-shadow: 0 6px 20px rgba(28, 43, 36, .035); }
 .summary-card { padding: 22px 24px; }
 .panel { padding: 22px; }
-.insight-card { background: #f1f6f0; }
 .metric-card { border-radius: 14px; }
 .content-title { font-size: 15px; letter-spacing: -.2px; }
-.net-card { border-radius: 22px; background: linear-gradient(118deg, #173f34, #2d7358); }
 .item-row { min-height: 68px; border-radius: 15px; transition: border-color .16s ease, box-shadow .16s ease; }
 .item-row:hover { border-color: #d4e2d7; box-shadow: 0 5px 15px rgba(28, 43, 36, .045); }
 
@@ -618,10 +575,6 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .month-at-a-glance .stat-trend { font-size: 7px; letter-spacing: .45px; }
   .balance-card { min-height: 218px; padding: 21px 20px 18px; border-radius: 20px; }
   .balance-card .balance-value { margin: 19px 0; font-size: clamp(29px, 8vw, 37px); }
-  .balance-footer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: initial; gap: 8px; }
-  .balance-footer .balance-divider { display: none; }
-  .balance-card .balance-footer p { font-size: 9px; white-space: nowrap; }
-  .balance-card .balance-footer strong { font-size: clamp(9px, 2.8vw, 12px); white-space: nowrap; }
   .overview-wealth-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
   .assets-kpi-card, .liabilities-kpi-card { padding: 17px; border-radius: 17px; }
   .asset-breakdown, .liability-breakdown { grid-template-columns: minmax(0, 1fr); }
@@ -637,7 +590,7 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .section-heading { margin-top: 25px; }
   .recent-wrapper { margin-top: 24px; }
   .recent-card, .transaction-list { padding-right: 13px; padding-left: 13px; border-radius: 16px; }
-  .summary-card, .period-card, .panel, .insight-card { border-radius: 16px; }
+  .summary-card, .period-card, .panel { border-radius: 16px; }
   .bottom-nav { height: calc(70px + env(safe-area-inset-bottom)); }
 }
 
@@ -645,8 +598,6 @@ form input:focus-visible, form select:focus-visible { border-color: var(--primar
   .app-shell { padding-right: 13px; padding-left: 13px; }
   .month-at-a-glance .stat-card { padding: 10px; }
   .stat-trend { letter-spacing: .25px; }
-  .balance-footer { gap: 6px; }
-  .balance-card .balance-footer p { font-size: 8px; }
   .assets-kpi-heading { gap: 8px; }
   .assets-kpi-card, .liabilities-kpi-card { padding: 14px; }
 }
@@ -790,20 +741,7 @@ form [hidden] { display: none !important; }
 .fam-section>.hint { margin-top: 0; }
 .fam-section>.member-list { padding-bottom: 6px; }
 
-/* Analysis: donut + overflow safety on small screens */
-.category-donut { grid-template-columns: 150px minmax(0, 1fr); gap: 18px; margin: 16px 0 8px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-.category-donut .donut-wrap { width: 150px; height: 150px; box-shadow: none; }
-.category-donut .donut-center { inset: 24px; flex-direction: column; background: var(--surface); text-align: center; align-content: center; }
-.category-donut .donut-center b { font-size: 13px; }
-.category-donut .donut-center small { font-size: 10px; }
-.category-donut .legend-item { gap: 8px; font-size: 12px; }
-.category-donut .legend-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.category-donut .legend-item b { font-size: 12px; white-space: nowrap; }
-.category-donut>.hint { grid-column: 1 / -1; }
-@media (max-width: 480px) {
-  .category-donut { grid-template-columns: 1fr; justify-items: center; }
-  .category-donut .donut-legend { width: 100%; }
-}
+/* Analysis overflow safety on small screens */
 .page { min-width: 0; }
 .period-card>div { min-width: 0; }
 .period-card .period-status { max-width: 46%; overflow: hidden; text-overflow: ellipsis; }

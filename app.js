@@ -245,14 +245,10 @@
       `<div class="breakdown-total"><span>${escapeHtml(totalLabel)}</span><strong>${formatMoney(total)}</strong></div>`,
     ].join('');
     $('#netWorth').textContent = formatMoney(t.netWorth);
-    $('#cashValue').textContent = formatMoney(data.summary.liquid_assets_value);
-    $('#bankValue').textContent = formatMoney(Math.max(0, t.assetsValue - data.summary.liquid_assets_value));
-    $('#debtValue').textContent = formatMoney(t.debtsValue);
     $('#overviewAssetTotal').textContent = formatMoney(t.assetsValue);
     $('#assetTypeBreakdown').innerHTML = renderBalanceBreakdown(data.summary.assets_by_type, 'Tổng tài sản', t.assetsValue);
     $('#totalDebt').textContent = formatMoney(t.debtsValue);
     $('#liabilityTypeBreakdown').innerHTML = renderBalanceBreakdown(data.summary.liabilities_by_type, 'Tổng nợ', t.debtsValue);
-    $('#monthLabel').textContent = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(now);
     $('#todayLabel').textContent = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
     $('#monthIncome').textContent = compactMoney(data.summary.month_income);
     $('#monthExpense').textContent = compactMoney(data.summary.month_expense);
@@ -288,10 +284,6 @@
   const CATEGORY_COLORS = ['#2f715f', '#c4934b', '#5f87b0', '#b45d52', '#8a7bb0', '#4f9a86', '#d0a76b', '#7a8a80'];
 
   function renderAssets() {
-    const t = totals();
-    $('#assetNetValue').textContent = formatMoney(t.assetsValue - t.debtsValue);
-    $('#assetTotal').textContent = compactMoney(t.assetsValue);
-    $('#debtTotal').textContent = compactMoney(t.debtsValue);
     $('#assetList').innerHTML = data.assets.length ? data.assets.map((asset) => `<div class="item-row"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.account_type_label || asset.kind)}${asset.is_liquid ? ' · Thanh khoản' : ''}${shareNote(asset)}</small></span><span class="item-amount">${formatMoney(asset.value)}</span>${asset.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="asset" data-edit-id="${escapeHtml(asset.id)}">Sửa</button><button type="button" data-delete-asset="${escapeHtml(asset.id)}" aria-label="Xóa tài sản">Xóa</button></span>`}</div>`).join('') : empty('Chưa có tài sản', 'Thêm tiền mặt, khoản tiết kiệm, khoản đầu tư hoặc tài sản khác.');
     $('#debtList').innerHTML = data.debts.length ? data.debts.map((debt) => `<div class="item-row debt"><span class="item-icon">▤</span><span class="item-main"><b>${escapeHtml(debt.name)}</b><small>${escapeHtml(debt.account_type_label || debt.kind)}${debt.dueDate ? ' · Hạn ' + escapeHtml(debt.dueDate) : ''}${shareNote(debt)}</small></span><span class="item-amount">${formatMoney(debt.amount)}</span>${debt.is_shared_in ? '' : `<span class="row-actions"><button type="button" data-edit-kind="debt" data-edit-id="${escapeHtml(debt.id)}">Sửa</button><button type="button" data-delete-debt="${escapeHtml(debt.id)}" aria-label="Xóa khoản phải trả">Xóa</button></span>`}</div>`).join('') : empty('Chưa có khoản nợ', 'Theo dõi dư nợ thẻ tín dụng, vay hoặc trả góp tại đây.');
     $('#loadMoreAssets').hidden = !data.hasMoreAssets;
@@ -381,13 +373,6 @@
     const savings = data.summary.savings_rate;
 
     const metrics = [
-      ['TỔNG TÀI SẢN', formatMoney(data.summary.assets_value), 'Số dư hiện tại, không phải định giá thị trường.'],
-      ['TÀI SẢN THANH KHOẢN', formatMoney(data.summary.liquid_assets_value), 'Tài sản có loại được bật tính thanh khoản.'],
-      ['TỔNG NỢ', formatMoney(data.summary.debts_value), 'Dư nợ hiện tại của các khoản đang hoạt động.'],
-      ['TÀI SẢN RÒNG', formatMoney(data.summary.net_worth), 'Tổng tài sản hiện tại trừ tổng nợ.'],
-      ['THU NHẬP TRONG KỲ', formatMoney(income), 'Tổng giao dịch thu trong kỳ báo cáo.'],
-      ['CHI TIÊU TRONG KỲ', formatMoney(expense), 'Tổng giao dịch chi trong kỳ báo cáo.'],
-      ['DÒNG TIỀN RÒNG', (netCashFlow >= 0 ? '+' : '−') + formatMoney(Math.abs(netCashFlow)), 'Thu nhập trong kỳ trừ chi tiêu trong kỳ.'],
       ['TỶ LỆ CHI / THU', formatRatio(ratio), 'Chi tiêu trong kỳ ÷ thu nhập trong kỳ; chưa đủ dữ liệu khi chưa có thu nhập.'],
       ['TỶ LỆ TIẾT KIỆM', formatRatio(savings), 'Dòng tiền ròng trong kỳ ÷ thu nhập trong kỳ; chưa đủ dữ liệu khi chưa có thu nhập.'],
       ['TRẢ NỢ TRONG KỲ', formatMoney(data.summary.monthly_debt_repayments), 'Tổng các khoản trả nợ được ghi nhận trong kỳ.'],
@@ -395,28 +380,8 @@
       ['MUA TÀI SẢN TRONG KỲ', formatMoney(data.summary.monthly_asset_purchases), 'Tổng giá trị mua tài sản được ghi nhận trong kỳ.'],
     ];
     $('#reportMetrics').innerHTML = metrics.map(([label, value, formula]) => `<article class="metric-card"><small>${label}</small><b>${value}</b><span>${formula}</span></article>`).join('');
-    const renderBreakdown = (items) => items.length ? items.map((item) => `<div class="category-row"><div class="category-head"><b>${escapeHtml(item.type)}</b><b>${formatMoney(item.amount)}</b></div></div>`).join('') : '<p class="hint">Chưa có dữ liệu.</p>';
-    $('#assetsByType').innerHTML = renderBreakdown(data.summary.assets_by_type);
-    $('#liabilitiesByType').innerHTML = renderBreakdown(data.summary.liabilities_by_type);
     const totalExpense = categories.reduce((sum, [,amount]) => sum + amount, 0);
     $('#categoryList').innerHTML = categories.length ? categories.map(([name,amount], index) => { const share = totalExpense ? amount/totalExpense : 0; return `<article class="category-row"><div class="category-head"><b>${escapeHtml(name)}</b><b>${formatMoney(amount)}</b></div><div class="category-bottom"><div class="track"><i style="width:${Math.max(share*100,3)}%;background:${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}"></i></div><small>${Math.round(share*100)}%</small></div></article>`; }).join('') : empty('Chưa đủ dữ liệu phân tích', 'Thêm các khoản thu chi để xem tỷ trọng chi tiêu theo danh mục.');
-    if (categories.length > 1) {
-      const total = categories.reduce((sum, [,amount]) => sum + amount, 0);
-      let offset = 0;
-      const stops = categories.map(([, amount], i) => {
-        const start = offset;
-        offset += total ? (amount / total) * 100 : 0;
-        return `${CATEGORY_COLORS[i % CATEGORY_COLORS.length]} ${start.toFixed(2)}% ${offset.toFixed(2)}%`;
-      }).join(', ');
-      $('#categoryDonut').innerHTML = `
-        <div class="donut-wrap" style="background:conic-gradient(${stops})" role="img" aria-label="Tỷ trọng chi tiêu theo danh mục">
-          <div class="donut-center"><b>${compactMoney(total)}</b><small>chi tiêu tháng</small></div>
-        </div>
-        <div class="donut-legend">${categories.map(([name, amount], i) => `<div class="legend-item"><span class="swatch" style="background:${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}"></span><span class="legend-name">${escapeHtml(name)}</span><b>${formatMoney(amount)}</b></div>`).join('')}</div>
-      `;
-    } else {
-      $('#categoryDonut').innerHTML = '<p class="hint">Thêm nhiều danh mục để xem biểu đồ phân bổ.</p>';
-    }
   }
 
   function renderCategoryManager() {
