@@ -1110,7 +1110,13 @@
       $('#shareError').hidden = false;
       return;
     }
-    $('#shareAccountList').innerHTML = accounts.length ? accounts.map((account) => `<label class="member-row share-row"><input type="checkbox" data-share-account="${escapeHtml(account.id)}" data-share-kind="${escapeHtml(account.account_kind)}" ${account.is_shared ? 'checked' : ''} /><span>${escapeHtml(account.name)}</span><small>${account.account_kind === 'asset' ? 'Tài sản' : 'Phải trả'}${account.account_type_label ? ' · ' + escapeHtml(account.account_type_label) : ''} · ${formatMoney(financialNumber(account.balance, 'tài khoản chia sẻ.balance'))}</small></label>`).join('')
+    const groups = [['asset', 'Tài sản'], ['liability', 'Khoản phải trả']];
+    $('#shareAccountList').innerHTML = accounts.length ? groups.map(([kind, title]) => {
+      const items = accounts.filter((account) => account.account_kind === kind);
+      if (!items.length) return '';
+      const shared = items.filter((account) => account.is_shared).length;
+      return `<p class="list-group">${title} · đã chia sẻ ${shared}/${items.length}</p>` + items.map((account) => `<label class="member-row share-row"><input type="checkbox" data-share-account="${escapeHtml(account.id)}" data-share-kind="${escapeHtml(account.account_kind)}" ${account.is_shared ? 'checked' : ''} /><span>${escapeHtml(account.name)}</span><small>${account.account_type_label ? escapeHtml(account.account_type_label) + ' · ' : ''}${formatMoney(financialNumber(account.balance, 'tài khoản chia sẻ.balance'))}</small></label>`).join('');
+    }).join('')
       : '<p class="hint">Không gian cá nhân của bạn chưa có tài sản hoặc khoản phải trả nào.</p>';
   }
 
