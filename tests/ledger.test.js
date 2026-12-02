@@ -183,16 +183,18 @@ test('restore preserves archived accounts and imported movement history without 
   assert.match(readme, /bản sao lưu v2 bao gồm/i);
 });
 
-test('overview renders server breakdown labels instead of guessing configured types', () => {
+test('overview keeps one net-worth focus and one current balance breakdown', () => {
   assert.match(html, /class="stat-card cashflow-card"/);
-  assert.doesNotMatch(html, /class="stat-card net-card"/);
   assert.match(html, /class="overview-wealth-grid">[\s\S]*<article class="assets-kpi-card">[\s\S]*<article class="liabilities-kpi-card">[\s\S]*<\/div>/);
   assert.match(styles, /\.primary-button, \.secondary-button\s*\{/);
   assert.match(styles, /\.overview-wealth-grid\s*\{/);
+  assert.match(html, /id="netWorth"/);
+  assert.doesNotMatch(html, /class="balance-footer"/);
   assert.match(html, /id="assetTypeBreakdown"/);
   assert.match(html, /id="liabilityTypeBreakdown"/);
-  const wealthCards = html.slice(html.indexOf('<div class="overview-wealth-grid">'), html.indexOf('Dòng tiền tháng này'));
-  assert.doesNotMatch(wealthCards, /Đầu tư chứng khoán|Đầu tư ngoại hối|Thẻ tín dụng|Khoản vay/);
+  assert.doesNotMatch(html, /id="assetNetValue"|id="assetTotal"|id="debtTotal"/);
+  const analysis = html.slice(html.indexOf('id="analysisPage"'), html.indexOf('id="appBottomNav"'));
+  assert.doesNotMatch(analysis, /assetsByType|liabilitiesByType|categoryDonut|analysisInsight/);
   assert.match(app, /data\.summary\.assets_by_type/);
   assert.match(app, /data\.summary\.liabilities_by_type/);
   assert.match(app, /escapeHtml\(item\.type\)/);
@@ -208,12 +210,13 @@ test('overview renders server breakdown labels instead of guessing configured ty
 
 test('income and expense forms link selected assets through the existing balance ledger', () => {
   assert.match(html, /id="transactionAccountSelect"/);
-  assert.match(html, /Không cập nhật số dư/);
-  assert.match(app, /balanceEffect: sourceAssetId \? \(transactionType === 'income' \? 'increase' : 'decrease'\) : null/);
-  assert.match(app, /balanceLinks\.linkedAssetId2 = targetAssetId/);
-  assert.match(app, /balanceLinks\.linkedDebtId2 = targetDebtId/);
-  assert.match(app, /balanceMovementType = 'purchase'/);
-  assert.match(app, /balanceMovementType = 'repayment'/);
+  assert.match(html, /id="purposeInput"/);
+  assert.match(app, /function buildBalanceLinks/);
+  assert.match(app, /function pendingTransactionLinks/);
+  assert.match(app, /linkedAssetId2: assetOf\(legs\[1\]\)/);
+  assert.match(app, /linkedDebtId2: debtOf\(legs\[1\]\)/);
+  assert.match(app, /movementType = 'purchase'/);
+  assert.match(app, /isExpense \? 'repayment' : 'borrowing'/);
   assert.match(app, /linked_asset_id:item\.linkedAssetId/);
   assert.match(app, /balance_effect:item\.balanceEffect/);
 });
@@ -225,11 +228,16 @@ test('mobile layout keeps wealth breakdowns and account actions within narrow sc
   assert.match(styles, /@media \(max-width: 370px\)/);
 });
 
-test('report cards label current balances, reporting period, and formula semantics', () => {
+test('analysis keeps period comparison, cash-flow detail, and non-duplicated metrics', () => {
   assert.match(html, /id="analysisPeriodDescription"/);
-  assert.match(app, /TỔNG TÀI SẢN/);
-  assert.match(app, /TÀI SẢN THANH KHOẢN/);
-  assert.match(app, /DÒNG TIỀN RÒNG/);
+  assert.match(html, /id="comparisonCard"/);
+  assert.match(html, /id="incomeBar"/);
+  assert.match(html, /Chi tiêu theo danh mục/);
+  const analysisRenderer = app.slice(app.indexOf('function renderAnalysis'), app.indexOf('function renderCategoryManager'));
+  assert.doesNotMatch(analysisRenderer, /TỔNG TÀI SẢN|TÀI SẢN THANH KHOẢN|TỔNG NỢ|TÀI SẢN RÒNG|THU NHẬP TRONG KỲ|CHI TIÊU TRONG KỲ|DÒNG TIỀN RÒNG/);
+  assert.doesNotMatch(analysisRenderer, /assets_by_type|liabilities_by_type|categoryDonut/);
+  assert.match(html, /id="monthNet"/);
+  assert.match(app, /monthNet'\)\.textContent/);
   assert.match(completionMigration, /'month_net_cash_flow', period_income - period_expense/);
   assert.match(app, /Chi tiêu trong kỳ ÷ thu nhập trong kỳ/);
   assert.match(app, /Dòng tiền ròng trong kỳ ÷ thu nhập trong kỳ/);

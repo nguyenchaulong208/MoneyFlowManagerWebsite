@@ -88,25 +88,6 @@
                          <span class="balance-icon">↗</span>
                        </div>
                        <strong id="netWorth" class="balance-value">0 ₫</strong>
-                       <div class="balance-footer">
-                         <div class="balance-item">
-                           <span class="balance-dot" style="background:#c1e3bd"></span>
-                           <p>Khả dụng</p>
-                           <strong id="cashValue">0 ₫</strong>
-                         </div>
-                         <div class="balance-divider"></div>
-                         <div class="balance-item">
-                           <span class="balance-dot muted"></span>
-                           <p>Tài sản khác</p>
-                           <strong id="bankValue">0 ₫</strong>
-                         </div>
-                         <div class="balance-divider"></div>
-                         <div class="balance-item">
-                           <span class="balance-dot muted"></span>
-                           <p>Nợ phải trả</p>
-                           <strong id="debtValue">0 ₫</strong>
-                         </div>
-                       </div>
                      </article>
 
                       <div class="overview-wealth-grid">
@@ -128,11 +109,6 @@
                          <div class="liability-breakdown" id="liabilityTypeBreakdown"></div>
                      </article>
                       </div>
-
-                   <div class="section-heading">
-                     <div><h2>Dòng tiền tháng này</h2><p id="monthLabel"></p></div>
-                     <button class="text-button" data-nav="analysis">Xem báo cáo <span>↗</span></button>
-                   </div>
 
                    <div class="recent-wrapper">
                      <div class="section-heading recent-heading">
@@ -161,7 +137,6 @@
 
         <section class="page" id="assetsPage" data-page="assets">
           <header class="page-heading"><div><p class="eyebrow">BẢNG CÂN ĐỐI</p><h1>Tài sản & nợ</h1><p class="page-subtitle">Biết mình đang có gì và còn nợ bao nhiêu.</p></div></header>
-          <article class="net-card"><div><p>GIÁ TRỊ RÒNG</p><strong id="assetNetValue">0 ₫</strong></div><div class="net-breakdown"><div><span>Tổng tài sản</span><b id="assetTotal">0 ₫</b></div><i></i><div><span>Khoản phải trả</span><b id="debtTotal">0 ₫</b></div></div></article>
           <div class="section-heading"><h2>Tài sản</h2><button class="small-button success" data-open-form="asset">＋ Thêm tài sản</button></div>
           <div id="assetList"></div>
           <button class="secondary-button load-more-button" id="loadMoreAssets" type="button" hidden>Tải thêm tài sản</button>
@@ -192,12 +167,8 @@
             <button id="nextMonthBtn" class="secondary-button small-button" type="button">Tháng tiếp theo →</button>
           </div>
           <div class="report-metrics" id="reportMetrics"></div>
-          <h2 class="content-title">Tài sản theo loại</h2><div id="assetsByType"></div>
-          <h2 class="content-title">Khoản phải trả theo loại</h2><div id="liabilitiesByType"></div>
-          <article class="insight-card"><span class="insight-icon">✦</span><div><h2>Góc nhìn của bạn</h2><p id="analysisInsight"></p><small>Phân tích cơ bản, dựa trên dữ liệu riêng của bạn.</small></div></article>
           <h2 class="content-title">Chi tiêu theo danh mục</h2>
           <div id="categoryList"></div>
-          <div id="categoryDonut" class="category-donut"></div>
         </section>
       </main>
     </div>
