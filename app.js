@@ -734,9 +734,18 @@
   }
 
   async function loadSpaces(generation) {
-    const { data: result, error } = await supabaseClient.from('spaces').select('id,name,kind,owner_id').order('created_at');
+    let { data: result, error } = await supabaseClient.from('spaces').select('id,name,kind,owner_id').order('created_at');
     if (error) throw error;
     if (generation !== undefined && generation !== authGeneration) return false;
+    if (activeUser && !(result ?? []).some((space) => space.kind === 'personal' && space.owner_id === activeUser.id)) {
+      // Self-heal a missing personal space; ignore failure so older databases keep working.
+      const healed = await Promise.resolve(supabaseClient.rpc('ensure_personal_space')).catch(() => ({ error: true }));
+      if (!healed?.error) {
+        const retry = await supabaseClient.from('spaces').select('id,name,kind,owner_id').order('created_at');
+        if (!retry.error) result = retry.data;
+      }
+      if (generation !== undefined && generation !== authGeneration) return false;
+    }
     spaces = result ?? [];
     $('#activeSpaceSelect').innerHTML = spaces.map((space) =>
       `<option value="${escapeHtml(space.id)}">${escapeHtml(space.kind === 'family' ? 'Gia đình · ' : 'Cá nhân · ')}${escapeHtml(space.name)}</option>`
