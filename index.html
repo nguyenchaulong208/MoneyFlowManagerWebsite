@@ -159,19 +159,13 @@
           <header class="page-heading"><div><p class="eyebrow">BÁO CÁO CÁ NHÂN</p><h1>Phân tích</h1><p class="page-subtitle">Những tín hiệu hữu ích từ thói quen chi tiêu.</p></div></header>
           <article class="period-card"><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><div><p>KỲ BÁO CÁO</p><strong id="analysisMonth"></strong><small id="analysisPeriodDescription"></small></div><b class="period-status">THÁNG NÀY</b></article>
           <article class="panel"><div class="panel-title"><h2>Thu và chi</h2><span>₫ VND</span></div><div class="bar-line"><span>Thu nhập</span><strong id="analysisIncome" class="green"></strong></div><div class="track"><i id="incomeBar" class="income-bar"></i></div><div class="bar-line second"><span>Chi tiêu</span><strong id="analysisExpense" class="red"></strong></div><div class="track"><i id="expenseBar" class="expense-bar"></i></div><div class="net-row"><span>Dòng tiền ròng</span><strong id="analysisNet"></strong></div></article>
-          <!-- So sánh với tháng trước -->
-          <article class="period-card" id="comparisonCard" hidden>
-            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg></span>
-            <div>
-              <p>SO SÁNH VỚI THÁNG TRƯỚC</p>
-              <small id="comparisonMonth"></small>
+          <section class="panel comparison-panel" aria-labelledby="comparisonHeading">
+            <div class="panel-title">
+              <div><h2 id="comparisonHeading">So sánh hai tháng</h2><p id="comparisonPeriodLabel" class="comparison-period-label"></p></div>
+              <span>₫ VND</span>
             </div>
-            <div class="period-status" id="comparisonStatus"></div>
-          </article>
-          <div class="comparison-actions" id="comparisonActions" hidden>
-            <button id="prevMonthBtn" class="secondary-button small-button" type="button">← Tháng trước</button>
-            <button id="nextMonthBtn" class="secondary-button small-button" type="button">Tháng tiếp theo →</button>
-          </div>
+            <div id="comparisonChart" class="comparison-chart-content"></div>
+          </section>
           <div class="report-metrics" id="reportMetrics"></div>
           <h2 class="content-title">Chi tiêu theo danh mục</h2>
           <div id="categoryList"></div>
@@ -321,6 +315,7 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="supabase-config.js"></script>
+    <script src="comparison-chart.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

@@ -21,6 +21,8 @@ const summaryResult = {
 };
 const comparisonResult = {
   data: {
+    current: { month_income: 0, month_expense: 0, month_net_cash_flow: 0 },
+    previous: { month_income: 0, month_expense: 0, month_net_cash_flow: 0 },
     income_variance: 0, expense_variance: 0, net_variance: 0,
     income_change_pct: null, expense_change_pct: null,
     income_change_text: '', expense_change_text: '',
@@ -44,6 +46,7 @@ function createHarness({
   const sessionValues = new Map();
   const rpcCalls = [];
   const tableCalls = [];
+  const comparisonChartCalls = [];
   let nextTimerId = 0;
   let authListener = null;
   let spaceQueryCount = 0;
@@ -112,6 +115,12 @@ function createHarness({
   const window = {
     SUPABASE_CONFIG: { url: 'https://test-project.supabase.co', anonKey: 'test-public-anon-key' },
     supabase: { createClient: () => client },
+    FinanceComparisonChart: {
+      render(input) {
+        comparisonChartCalls.push(input);
+        return '<svg class="comparison-chart"></svg>';
+      },
+    },
     location: { hash: '', pathname: '/', origin: 'https://test.example', href: 'https://test.example/' },
     history: { replaceState() {} },
     setTimeout(callback, delay) {
@@ -142,6 +151,7 @@ function createHarness({
     get spaceQueryCount() { return spaceQueryCount; },
     get rpcCallCount() { return rpcCallCount; },
     rpcCalls,
+    comparisonChartCalls,
     tableCalls,
     click(selector) {
       const handler = listeners.get(`${selector}:click`);
@@ -485,6 +495,35 @@ test('startup error identifies the RPC and migration for PostgreSQL 42883', asyn
   assert.doesNotMatch(message, /Sensitive SQL detail|function format_change_text/);
   assert.match(JSON.stringify(app.warnings), /get_space_financial_summary_comparison/);
   assert.doesNotMatch(JSON.stringify(app.warnings), /Sensitive SQL detail|function format_change_text/);
+});
+
+test('comparison graph receives server-returned current and previous month totals', async () => {
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    summary: {
+      data: { ...summaryResult.data, month_income: 12000000, month_expense: 14500000, month_net_cash_flow: -2500000 },
+      error: null,
+    },
+    comparison: {
+      data: {
+        current: { month_income: 12000000, month_expense: 14500000, month_net_cash_flow: -2500000 },
+        previous: { month_income: 9000000, month_expense: 8000000, month_net_cash_flow: 1000000 },
+        income_variance: 3000000, expense_variance: 6500000, net_variance: -3500000,
+      },
+      error: null,
+    },
+  });
+  await flushPromises();
+
+  const chartData = app.comparisonChartCalls[app.comparisonChartCalls.length - 1];
+  assert.deepEqual(JSON.parse(JSON.stringify(chartData.current)), {
+    income: 12000000, expense: 14500000, net: -2500000,
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(chartData.previous)), {
+    income: 9000000, expense: 8000000, net: 1000000,
+  });
+  assert.equal(chartData.available, true);
+  assert.match(app.elements.get('#comparisonChart').innerHTML, /comparison-chart/);
 });
 
 test('empty and nullable summary fields render safe zeroes or unavailable ratios without NaN', async () => {
