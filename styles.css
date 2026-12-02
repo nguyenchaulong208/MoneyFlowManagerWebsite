@@ -686,3 +686,61 @@ form [hidden] { display: none !important; }
 .settings-panel .share-row { flex-wrap: wrap; row-gap: 2px; }
 .settings-panel .share-row>span { flex: 1 1 60%; }
 .settings-panel .share-row small { flex: 1 0 100%; padding-left: 28px; }
+
+/* Settings polish */
+.settings-tabs { top: -25px; margin: 12px 0 18px; padding: 4px; gap: 2px; border: 0; border-radius: 14px; background: #eceee9; }
+.settings-tabs button { min-height: 38px; border-radius: 11px; font-size: 12.5px; }
+.settings-tabs button.active { background: var(--surface); color: var(--primary-deep); box-shadow: 0 1px 5px rgba(27,45,36,.12); }
+.settings-panel .family-card, .settings-panel .category-settings, .settings-panel .account-card { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-soft); }
+.settings-panel .category-settings>h3 { margin: 0 0 12px; color: var(--ink); font-size: 14px; letter-spacing: 0; font-weight: 750; text-transform: none; }
+.settings-panel .category-settings>h3::first-letter { text-transform: uppercase; }
+.settings-panel>.settings-pane>h3 { margin: 2px 0 10px; font-size: 12px; letter-spacing: .6px; color: var(--muted); }
+.signed-in-email { margin: 12px 0 10px; color: var(--ink); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+#categoryForm, #financeTypeForm { grid-template-columns: 118px minmax(0, 1fr); gap: 10px; align-items: end; }
+#categoryForm .secondary-button, #financeTypeForm .secondary-button, #financeTypeForm .liquid-type-option { grid-column: 1 / -1; }
+#categoryForm .secondary-button, #financeTypeForm .secondary-button { width: 100%; min-height: 44px; border: 0; background: var(--primary); color: #fff; font-weight: 700; }
+#categoryForm label, #financeTypeForm label { font-size: 11px; font-weight: 700; letter-spacing: .4px; color: var(--muted); }
+#financeTypeForm .liquid-type-option { padding: 2px 0; font-size: 12px; color: var(--ink-soft); font-weight: 600; letter-spacing: 0; }
+#categoryManager, #financeTypeManager { display: grid; gap: 8px; margin-top: 16px; }
+#categoryManager .member-row, #financeTypeManager .member-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 12px; background: #fff; }
+#categoryManager .manager-label, #financeTypeManager .manager-label { grid-column: 1; flex-basis: auto; min-width: 0; height: 40px; padding: 0 10px; border-radius: 9px; font-size: 13px; color: var(--ink); }
+#categoryManager .manager-type { grid-column: 2; height: 40px; min-width: 104px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink-soft); font-size: 12px; }
+#financeTypeManager .member-row>small { grid-column: 2; text-align: right; font-size: 11px; }
+#financeTypeManager .liquid-toggle { grid-column: 1; }
+#categoryManager .member-row>button, #financeTypeManager .member-row>button { grid-row: 2; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; color: var(--danger); justify-self: end; }
+#categoryManager .member-row>.row-save, #financeTypeManager .member-row>.row-save { grid-column: 1; justify-self: start; border-color: transparent; background: var(--primary-soft); color: var(--primary-deep); }
+#categoryManager .member-row>button:not(.row-save), #financeTypeManager .member-row>button:not(.row-save) { grid-column: 2; }
+.settings-panel .family-card .eyebrow { margin-bottom: 4px; }
+.settings-panel .family-card h4 { padding-top: 16px; border-top: 1px solid var(--line); }
+.settings-panel .family-card h4:first-of-type { padding-top: 0; border-top: 0; }
+.settings-panel .family-card #spaceManagement>h4#familySpaceTitle { font-size: 16px; }
+.settings-panel .hint { text-align: left; margin: 8px 0 12px; }
+.settings-panel .action-row { min-height: 64px; margin-bottom: 10px; border-radius: 14px; }
+.settings-panel .action-row b { font-size: 14px; }
+.settings-panel .danger-action { width: 100%; min-height: 46px; margin-top: 18px; border-radius: 12px; font-size: 12px; }
+.settings-tabs button { display: flex; align-items: center; justify-content: center; line-height: 1.1; }
+.family-join summary::marker { color: var(--primary); }
+
+/* Compact manageable lists */
+.add-details { margin-bottom: 4px; }
+.add-details>summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px dashed #b9cdc4; border-radius: 12px; background: #fff; color: var(--primary); font-size: 13px; font-weight: 700; cursor: pointer; list-style: none; }
+.add-details>summary::-webkit-details-marker { display: none; }
+.add-details[open]>summary { margin-bottom: 12px; }
+#categoryManager, #financeTypeManager { display: block; max-height: 340px; margin-top: 14px; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.list-group { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 6px 2px; background: var(--surface-soft); color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .6px; text-transform: uppercase; }
+#categoryManager details.member-row, #financeTypeManager details.member-row { display: block; min-height: 0; margin-bottom: 6px; padding: 0; border-radius: 12px; background: #fff; }
+.manage-item>summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; list-style: none; cursor: pointer; }
+.manage-item>summary::-webkit-details-marker { display: none; }
+.manage-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.manage-item .chip { padding: 3px 8px; border-radius: 99px; background: var(--primary-soft); color: var(--primary-deep); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.manage-item>summary>i { color: var(--muted); font-style: normal; font-size: 18px; transition: transform .15s; }
+.manage-item[open]>summary>i { transform: rotate(90deg); }
+.manage-item[open]>summary { border-bottom: 1px solid var(--line); }
+.manage-edit { display: grid; gap: 10px; padding: 12px; }
+.manage-edit .manager-label, .manage-edit .manager-type { width: 100%; height: 42px; margin: 0; }
+.manage-actions { display: flex; justify-content: space-between; gap: 8px; }
+.manage-actions button { min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--danger); font-size: 12.5px; font-weight: 700; }
+.manage-actions .row-save { border-color: transparent; background: var(--primary-soft); color: var(--primary-deep); }
+.manage-edit { grid-template-columns: minmax(0, 1fr) auto; }
+.manage-edit>.liquid-toggle, .manage-edit>.manager-label:only-of-type { grid-column: 1 / -1; }
+.manage-edit>.manage-actions { grid-column: 1 / -1; }

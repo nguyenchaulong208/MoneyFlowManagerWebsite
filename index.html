@@ -298,23 +298,27 @@
         <div class="settings-pane" data-settings-pane="categories" hidden>
         <section class="category-settings">
           <h3>DANH MỤC GIAO DỊCH</h3>
+          <details class="add-details"><summary>＋ Thêm danh mục mới</summary>
           <form id="categoryForm" class="inline-form">
             <label>LOẠI<select id="categoryTypeInput"><option value="expense">Chi tiêu</option><option value="income">Thu nhập</option></select></label>
             <label>TÊN DANH MỤC<input id="categoryNameInput" maxlength="60" required placeholder="Ví dụ: Chăm sóc sức khỏe" /></label>
             <button class="secondary-button" type="submit">Thêm</button>
           </form>
+          </details>
           <p class="form-error" id="categoryError" role="alert" hidden></p>
           <div id="categoryManager" class="member-list"></div>
           <p class="hint">Danh mục chưa dùng sẽ được xóa; danh mục đã dùng sẽ lưu trữ để giữ nguyên lịch sử.</p>
         </section>
         <section class="category-settings">
           <h3>LOẠI TÀI SẢN & KHOẢN PHẢI TRẢ</h3>
+          <details class="add-details"><summary>＋ Thêm loại mới</summary>
           <form id="financeTypeForm" class="inline-form">
             <label>NHÓM<select id="financeTypeKindInput"><option value="asset">Tài sản</option><option value="liability">Khoản phải trả</option></select></label>
             <label>TÊN LOẠI<input id="financeTypeLabelInput" maxlength="60" required placeholder="Ví dụ: Quỹ khẩn cấp" /></label>
             <label class="liquid-type-option"><input id="financeTypeLiquidInput" type="checkbox" />Tính vào tài sản khả dụng</label>
             <button class="secondary-button" type="submit">Thêm</button>
           </form>
+          </details>
           <p class="form-error" id="financeTypeError" role="alert" hidden></p>
           <div id="financeTypeManager" class="member-list"></div>
           <p class="hint">Loại chưa dùng sẽ được xóa; loại đang được khoản mục sử dụng sẽ lưu trữ và giữ nguyên lịch sử.</p>

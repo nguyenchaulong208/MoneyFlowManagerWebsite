@@ -418,26 +418,44 @@
   }
 
   function renderCategoryManager() {
-    $('#categoryManager').innerHTML = data.categories.map((category) => `<div class="member-row">
-      <input class="manager-label" data-category-label="${escapeHtml(category.id)}" value="${escapeHtml(category.label)}" maxlength="60" aria-label="Tên danh mục" ${category.is_archived ? 'disabled' : ''} />
-      <select class="manager-type" data-category-type="${escapeHtml(category.id)}" aria-label="Loại danh mục" ${category.is_archived ? 'disabled' : ''}>
-        <option value="expense" ${category.type === 'expense' ? 'selected' : ''}>Chi tiêu</option>
-        <option value="income" ${category.type === 'income' ? 'selected' : ''}>Thu nhập</option>
-      </select>
-      ${category.is_archived ? '<small>Đã lưu trữ</small>' : ''}
-      ${category.is_archived ? '' : `<button type="button" data-save-category="${escapeHtml(category.id)}">Lưu thay đổi</button>`}
-      <button type="button" data-remove-category="${escapeHtml(category.id)}">Xóa</button>
-    </div>`).join('') || '<p class="hint">Chưa có danh mục.</p>';
+    const groups = [['expense', 'Chi tiêu'], ['income', 'Thu nhập']];
+    $('#categoryManager').innerHTML = data.categories.length ? groups.map(([type, title]) => {
+      const items = data.categories.filter((category) => category.type === type);
+      if (!items.length) return '';
+      return `<p class="list-group">${title} · ${items.length}</p>` + items.map((category) => `<details class="member-row manage-item">
+        <summary><span class="manage-name">${escapeHtml(category.label)}</span>${category.is_archived ? '<small class="chip">Đã lưu trữ</small>' : ''}<i aria-hidden="true">›</i></summary>
+        <div class="manage-edit">
+          <input class="manager-label" data-category-label="${escapeHtml(category.id)}" value="${escapeHtml(category.label)}" maxlength="60" aria-label="Tên danh mục" ${category.is_archived ? 'disabled' : ''} />
+          <select class="manager-type" data-category-type="${escapeHtml(category.id)}" aria-label="Loại danh mục" ${category.is_archived ? 'disabled' : ''}>
+            <option value="expense" ${category.type === 'expense' ? 'selected' : ''}>Chi tiêu</option>
+            <option value="income" ${category.type === 'income' ? 'selected' : ''}>Thu nhập</option>
+          </select>
+          <div class="manage-actions">
+            ${category.is_archived ? '' : `<button type="button" data-save-category="${escapeHtml(category.id)}" class="row-save">Lưu</button>`}
+            <button type="button" data-remove-category="${escapeHtml(category.id)}">Xóa</button>
+          </div>
+        </div>
+      </details>`).join('');
+    }).join('') : '<p class="hint">Chưa có danh mục.</p>';
   }
 
   function renderFinanceTypeManager() {
-    $('#financeTypeManager').innerHTML = data.financeTypes.map((type) => `<div class="member-row">
-      <input class="manager-label" data-finance-type-label="${escapeHtml(type.id)}" value="${escapeHtml(type.label)}" maxlength="60" aria-label="Tên loại tài khoản" ${type.is_archived ? 'disabled' : ''} />
-      <small>${type.account_kind === 'asset' ? 'Tài sản' : 'Khoản phải trả'}${type.is_liquid ? ' · Thanh khoản' : ''}${type.is_archived ? ' · Đã lưu trữ' : ''}</small>
-      ${type.account_kind === 'asset' && !type.is_archived ? `<label class="liquid-toggle"><input type="checkbox" data-finance-type-liquid="${escapeHtml(type.id)}" ${type.is_liquid ? 'checked' : ''} /> Thanh khoản</label>` : ''}
-      ${type.is_archived ? '' : `<button type="button" data-save-finance-type="${escapeHtml(type.id)}">Lưu thay đổi</button>`}
-      <button type="button" data-remove-finance-type="${escapeHtml(type.id)}">Xóa</button>
-    </div>`).join('') || '<p class="hint">Chưa có loại tài khoản.</p>';
+    const groups = [['asset', 'Tài sản'], ['liability', 'Khoản phải trả']];
+    $('#financeTypeManager').innerHTML = data.financeTypes.length ? groups.map(([kind, title]) => {
+      const items = data.financeTypes.filter((type) => type.account_kind === kind);
+      if (!items.length) return '';
+      return `<p class="list-group">${title} · ${items.length}</p>` + items.map((type) => `<details class="member-row manage-item">
+        <summary><span class="manage-name">${escapeHtml(type.label)}</span>${type.is_liquid ? '<small class="chip">Thanh khoản</small>' : ''}${type.is_archived ? '<small class="chip">Đã lưu trữ</small>' : ''}<i aria-hidden="true">›</i></summary>
+        <div class="manage-edit">
+          <input class="manager-label" data-finance-type-label="${escapeHtml(type.id)}" value="${escapeHtml(type.label)}" maxlength="60" aria-label="Tên loại tài khoản" ${type.is_archived ? 'disabled' : ''} />
+          ${type.account_kind === 'asset' && !type.is_archived ? `<label class="liquid-toggle"><input type="checkbox" data-finance-type-liquid="${escapeHtml(type.id)}" ${type.is_liquid ? 'checked' : ''} /> Tính vào tài sản khả dụng</label>` : ''}
+          <div class="manage-actions">
+            ${type.is_archived ? '' : `<button type="button" data-save-finance-type="${escapeHtml(type.id)}" class="row-save">Lưu</button>`}
+            <button type="button" data-remove-finance-type="${escapeHtml(type.id)}">Xóa</button>
+          </div>
+        </div>
+      </details>`).join('');
+    }).join('') : '<p class="hint">Chưa có loại tài khoản.</p>';
   }
 
   function renderAll() { renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
