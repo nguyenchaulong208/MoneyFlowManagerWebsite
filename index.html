@@ -255,13 +255,13 @@
             <label>TẠO KHÔNG GIAN MỚI<input id="familyNameInput" maxlength="80" placeholder="Ví dụ: Gia đình Nguyễn" required /></label>
             <button class="secondary-button" type="submit">Tạo không gian</button>
           </form>
+          <form id="joinInviteForm" class="inline-form">
+            <label>THAM GIA BẰNG LINK MỜI<input id="joinInviteInput" placeholder="Dán link mời nhận được" autocomplete="off" required /></label>
+            <button class="secondary-button" type="submit">Tham gia</button>
+          </form>
           <div id="spaceManagement" hidden>
             <h4 id="familySpaceTitle"></h4>
             <div class="invite-actions" id="inviteActions" hidden>
-              <form id="emailInviteForm" class="inline-form">
-                <label>MỜI BẰNG EMAIL<input id="inviteEmailInput" type="email" autocomplete="email" placeholder="nguoi-than@email.com" required /></label>
-                <button class="secondary-button" type="submit">Gửi lời mời</button>
-              </form>
               <button class="secondary-button invite-link-button" id="createInviteLink" type="button">Tạo liên kết mời an toàn</button>
               <div id="inviteLinkResult" class="invite-link-result" hidden>
                 <input id="inviteLinkValue" readonly aria-label="Liên kết mời" />
