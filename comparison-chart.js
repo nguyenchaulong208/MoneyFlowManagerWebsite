@@ -36,13 +36,17 @@
 
   function render({ current, previous, currentLabel, previousLabel, available, formatMoney }) {
     if (typeof formatMoney !== 'function') throw new TypeError('formatMoney is required');
-    if (!available || !current || !previous) {
-      return '<p class="comparison-empty" role="status">Chưa có dữ liệu so sánh giữa hai tháng.</p>';
+    if (!current) {
+      return '<p class="comparison-empty" role="status">Chưa có dữ liệu thu chi cho kỳ này.</p>';
     }
 
-    const values = metrics.flatMap(({ key }) => [previous[key], current[key]]);
+    const hasComparison = Boolean(available && previous);
+    const periods = hasComparison
+      ? [{ data: previous, label: previousLabel, key: 'previous' }, { data: current, label: currentLabel, key: 'current' }]
+      : [{ data: current, label: currentLabel, key: 'current' }];
+    const values = metrics.flatMap(({ key }) => periods.map(({ data }) => data[key]));
     if (!values.every(Number.isFinite)) throw new TypeError('Comparison chart values must be finite numbers');
-    const hasActivity = [current.income, current.expense, previous.income, previous.expense].some((value) => value !== 0);
+    const hasActivity = periods.some(({ data }) => data.income !== 0 || data.expense !== 0);
     let minValue = Math.min(0, ...values);
     let maxValue = Math.max(0, ...values);
     const allZero = minValue === maxValue;
@@ -66,10 +70,11 @@
     }).join('');
     const groupCenters = [112, 208, 304];
     const bars = metrics.map((metric, index) => {
-      const valuesForMetric = [
-        { amount: previous[metric.key], period: 'previous', x: groupCenters[index] - 25 },
-        { amount: current[metric.key], period: 'current', x: groupCenters[index] + 3 },
-      ];
+      const valuesForMetric = periods.map(({ data, key }, periodIndex) => ({
+        amount: data[metric.key],
+        period: key,
+        x: hasComparison ? groupCenters[index] + (periodIndex === 0 ? -25 : 3) : groupCenters[index] - 10,
+      }));
       return valuesForMetric.map(({ amount, period, x }) => {
         const valueY = y(amount);
         const top = Math.min(zeroY, valueY);
@@ -83,12 +88,21 @@
     const xLabels = metrics.map((metric, index) =>
       `<text x="${groupCenters[index]}" y="198" text-anchor="middle" class="comparison-x-label">${metric.label}</text>`
     ).join('');
-    const valuesDescription = metrics.map((metric) =>
-      `${metric.label}: ${previousLabel} ${signedCurrency(previous[metric.key], formatMoney)}, ${currentLabel} ${signedCurrency(current[metric.key], formatMoney)}`
+    const valuesDescription = metrics.map((metric) => hasComparison
+      ? `${metric.label}: ${previousLabel} ${signedCurrency(previous[metric.key], formatMoney)}, ${currentLabel} ${signedCurrency(current[metric.key], formatMoney)}`
+      : `${metric.label}: ${currentLabel} ${signedCurrency(current[metric.key], formatMoney)}`
     ).join('. ');
-    const summary = metrics.map((metric) =>
-      `<span><b>${metric.label}</b> ${escapeHtml(previousLabel)} ${signedCurrency(previous[metric.key], formatMoney)} <i aria-hidden="true">→</i> ${escapeHtml(currentLabel)} ${signedCurrency(current[metric.key], formatMoney)}</span>`
-    ).join('');
+    const legend = hasComparison
+      ? `<div class="comparison-legend" aria-hidden="true">
+          <span><i class="comparison-legend-swatch previous"></i>${escapeHtml(previousLabel)}</span>
+          <span><i class="comparison-legend-swatch current"></i>${escapeHtml(currentLabel)}</span>
+        </div>`
+      : '';
+    const emptyMessage = !hasActivity
+      ? `Chưa có thu hoặc chi trong ${hasComparison ? 'hai tháng' : 'kỳ này'}; biểu đồ hiển thị mốc 0.`
+      : !hasComparison
+        ? 'Chưa có dữ liệu tháng trước để so sánh; biểu đồ hiển thị kỳ hiện tại.'
+        : '';
 
     return `<figure class="comparison-figure">
       <div class="comparison-chart-wrap">
@@ -98,12 +112,8 @@
           ${grid}${bars}${xLabels}
         </svg>
       </div>
-      <div class="comparison-legend" aria-hidden="true">
-        <span><i class="comparison-legend-swatch previous"></i>${escapeHtml(previousLabel)}</span>
-        <span><i class="comparison-legend-swatch current"></i>${escapeHtml(currentLabel)}</span>
-      </div>
-      <figcaption class="comparison-summary">${summary}</figcaption>
-      ${hasActivity ? '' : '<p class="comparison-empty" role="status">Chưa có thu hoặc chi trong hai tháng; biểu đồ hiển thị mốc 0.</p>'}
+      ${legend}
+      ${emptyMessage ? `<p class="comparison-empty" role="status">${emptyMessage}</p>` : ''}
     </figure>`;
   }
 

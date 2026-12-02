@@ -526,6 +526,49 @@ test('comparison graph receives server-returned current and previous month total
   assert.match(app.elements.get('#comparisonChart').innerHTML, /comparison-chart/);
 });
 
+test('analysis health indicators and balance mix use server summary aggregates', async () => {
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    summary: {
+      data: {
+        ...summaryResult.data,
+        assets_value: 100000,
+        cash_value: 30000,
+        liquid_assets_value: 30000,
+        debts_value: 25000,
+        net_worth: 75000,
+        month_income: 80000,
+        month_expense: 50000,
+        month_net_cash_flow: 30000,
+        income_expense_ratio: 0.625,
+        savings_rate: 0.375,
+        assets_by_type: [
+          { type: 'Tiền mặt', amount: 30000 },
+          { type: 'Đầu tư', amount: 70000 },
+        ],
+        liabilities_by_type: [{ type: 'Nợ thẻ', amount: 25000 }],
+      },
+      error: null,
+    },
+    comparison: { data: {}, error: null },
+  });
+  await flushPromises();
+
+  assert.equal(app.elements.get('#analysisNetWorth').textContent, '75.000 ₫');
+  assert.equal(app.elements.get('#analysisExpenseRatio').textContent, '62.5%');
+  assert.equal(app.elements.get('#analysisSavingsRate').textContent, '37.5%');
+  assert.equal(app.elements.get('#analysisReserveMonths').textContent, '0,6 tháng');
+  assert.equal(app.elements.get('#analysisDebtRatio').textContent, '25.0%');
+  assert.equal(app.elements.get('#analysisNetWorth').style.color, 'var(--primary)');
+  assert.match(app.elements.get('#analysisAssetMix').innerHTML, /Tiền mặt/);
+  assert.match(app.elements.get('#analysisAssetMix').innerHTML, /30\.0%/);
+  assert.match(app.elements.get('#analysisDebtMix').innerHTML, /Nợ thẻ/);
+  assert.equal(app.comparisonChartCalls.at(-1).available, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.comparisonChartCalls.at(-1).current)), {
+    income: 80000, expense: 50000, net: 30000,
+  });
+});
+
 test('empty and nullable summary fields render safe zeroes or unavailable ratios without NaN', async () => {
   const app = createHarness({
     sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
@@ -554,7 +597,12 @@ test('empty and nullable summary fields render safe zeroes or unavailable ratios
 
   assert.equal(app.elements.get('#appContent').hidden, false);
   assert.equal(app.elements.get('#savingsRate').textContent, 'Chưa đủ dữ liệu');
-  assert.match(app.elements.get('#reportMetrics').innerHTML, /Chưa đủ dữ liệu/);
+  assert.equal(app.elements.get('#analysisSavingsRate').textContent, 'Chưa đủ dữ liệu');
+  assert.equal(app.elements.get('#analysisExpenseRatio').textContent, 'Chưa đủ dữ liệu');
+  assert.equal(app.elements.get('#analysisReserveMonths').textContent, 'Chưa có chi tiêu');
+  assert.equal(app.elements.get('#analysisHealthEmpty').hidden, false);
+  assert.match(app.elements.get('#analysisAssetMix').innerHTML, /Chưa có tài sản được ghi nhận/);
+  assert.match(app.elements.get('#analysisDebtMix').innerHTML, /Chưa có khoản nợ được ghi nhận/);
   assert.doesNotMatch(
     [...app.elements.values()].map(({ textContent, innerHTML }) => `${textContent} ${innerHTML}`).join(' '),
     /NaN/,
