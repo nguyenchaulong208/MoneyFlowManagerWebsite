@@ -2082,6 +2082,17 @@
     } catch (error) { $('#familyError').textContent = `Không thể tạo không gian: ${error.message}`; $('#familyError').hidden = false; }
   });
 
+  document.addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-settings-tab]');
+    if (!tab) return;
+    document.querySelectorAll('[data-settings-tab]').forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('[data-settings-pane]').forEach((pane) => { pane.hidden = pane.dataset.settingsPane !== tab.dataset.settingsTab; });
+  });
+
   $('#joinInviteForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     $('#familyError').hidden = true;

@@ -661,3 +661,28 @@ form [hidden] { display: none !important; }
 .ledger-preview .down { color: var(--danger); }
 .transaction-main .flow { white-space: nowrap; }
 #accountFormHelp { display: block; margin-top: 14px; }
+
+/* Settings: tabs and phone-friendly sizing */
+.settings-tabs { position: sticky; top: -25px; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 14px -4px 16px; padding: 6px 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.settings-tabs button { min-height: 40px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+.settings-tabs button.active { background: var(--primary-soft); color: var(--primary); }
+.settings-pane[hidden] { display: none; }
+.family-login-hint { margin: 8px 0; }
+#familyControls:not([hidden]) ~ .family-login-hint, .family-login-hint:has(+ #familyControls:not([hidden])) { display: none; }
+.family-join { margin: 10px 0 4px; }
+.family-join summary { min-height: 40px; display: flex; align-items: center; color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; }
+.family-join .inline-form { margin-top: 8px; }
+.settings-panel label, .settings-panel .eyebrow { font-size: 11px; }
+.settings-panel input, .settings-panel select { font-size: 14px; }
+.settings-panel .setup-hint, .settings-panel .hint, .settings-panel .member-row>span { font-size: 12px; line-height: 1.55; }
+.settings-panel .member-row small, .settings-panel .action-row small { font-size: 11px; }
+.settings-panel .member-row button, .settings-panel .inline-form .secondary-button, .settings-panel .liquid-toggle, .settings-panel .liquid-type-option { font-size: 12px; }
+.settings-panel .member-row { min-height: 48px; padding: 8px 11px; }
+.settings-panel .member-row button { min-height: 36px; }
+.settings-panel .family-card h4 { font-size: 13px; margin: 22px 0 10px; }
+.settings-panel .category-settings>h3, .settings-panel>.settings-pane>h3 { font-size: 11px; margin: 4px 0 12px; }
+.settings-panel .family-card h3 { font-size: 16px; }
+.settings-panel .family-card .form-error, .settings-panel .form-error { font-size: 12px; }
+.settings-panel .share-row { flex-wrap: wrap; row-gap: 2px; }
+.settings-panel .share-row>span { flex: 1 1 60%; }
+.settings-panel .share-row small { flex: 1 0 100%; padding-left: 28px; }

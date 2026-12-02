@@ -235,6 +235,13 @@
       <button class="modal-backdrop" data-close-settings aria-label="Đóng"></button>
       <section class="settings-panel" aria-labelledby="settingsTitle">
         <header class="sheet-heading"><div><p class="eyebrow">CÁ NHÂN HÓA</p><h2 id="settingsTitle">Cài đặt</h2></div><button data-close-settings aria-label="Đóng">×</button></header>
+        <nav class="settings-tabs" role="tablist" aria-label="Nhóm cài đặt">
+          <button type="button" role="tab" class="active" data-settings-tab="account" aria-selected="true">Tài khoản</button>
+          <button type="button" role="tab" data-settings-tab="family" aria-selected="false">Gia đình</button>
+          <button type="button" role="tab" data-settings-tab="categories" aria-selected="false">Danh mục</button>
+          <button type="button" role="tab" data-settings-tab="data" aria-selected="false">Dữ liệu</button>
+        </nav>
+        <div class="settings-pane" data-settings-pane="account">
         <section class="account-card">
           <div class="account-card-heading"><span class="account-icon">◉</span><div><b>Kết nối tài khoản</b><small id="connectionSummary">Đang lưu dữ liệu trên thiết bị này</small></div></div>
           <p id="cloudSetupHint" class="setup-hint">Kết nối Supabase để đồng bộ dữ liệu giữa các thiết bị. Bạn cần tạo dự án và cài đặt thông tin công khai trong tệp cấu hình.</p>
@@ -248,9 +255,14 @@
           <div id="signedInControls" hidden><p class="signed-in-email" id="signedInEmail"></p><button class="secondary-button signout-button" id="signOutButton" type="button">Đăng xuất</button></div>
           <button class="action-row import-local-row" id="uploadLocalData" hidden><span>⇧</span><div><b>Chuyển dữ liệu trên thiết bị</b><small>Tải dữ liệu hiện có lên tài khoản Supabase</small></div><i>›</i></button>
         </section>
+        </div>
+        <div class="settings-pane" data-settings-pane="family" hidden>
+        <p class="hint family-login-hint">Đăng nhập để dùng không gian gia đình.</p>
         <section class="family-card" id="familyControls" hidden>
           <div class="family-heading"><div><p class="eyebrow">THEO DÕI CÙNG NHAU</p><h3>Không gian gia đình</h3></div></div>
-          <p class="setup-hint">Dữ liệu cá nhân vẫn riêng tư. Chỉ dữ liệu bạn tạo trong không gian gia đình mới được chia sẻ với thành viên.</p>
+          <p class="setup-hint">Dữ liệu cá nhân vẫn riêng tư. Bạn chọn tài khoản nào được chia sẻ vào gia đình; giao dịch ghi trong gia đình chỉ thành viên mới thấy.</p>
+          <details class="family-join">
+            <summary>Tạo hoặc tham gia không gian khác</summary>
           <form id="createFamilyForm" class="inline-form">
             <label>TẠO KHÔNG GIAN MỚI<input id="familyNameInput" maxlength="80" placeholder="Ví dụ: Gia đình Nguyễn" required /></label>
             <button class="secondary-button" type="submit">Tạo không gian</button>
@@ -259,6 +271,7 @@
             <label>THAM GIA BẰNG LINK MỜI<input id="joinInviteInput" placeholder="Dán link mời nhận được" autocomplete="off" required /></label>
             <button class="secondary-button" type="submit">Tham gia</button>
           </form>
+          </details>
           <div id="spaceManagement" hidden>
             <h4 id="familySpaceTitle"></h4>
             <div class="invite-actions" id="inviteActions" hidden>
@@ -281,6 +294,8 @@
           <p class="form-error" id="familyError" role="alert" hidden></p>
           <p class="form-error" id="inviteError" role="alert" hidden></p>
         </section>
+        </div>
+        <div class="settings-pane" data-settings-pane="categories" hidden>
         <section class="category-settings">
           <h3>DANH MỤC GIAO DỊCH</h3>
           <form id="categoryForm" class="inline-form">
@@ -304,11 +319,14 @@
           <div id="financeTypeManager" class="member-list"></div>
           <p class="hint">Loại chưa dùng sẽ được xóa; loại đang được khoản mục sử dụng sẽ lưu trữ và giữ nguyên lịch sử.</p>
         </section>
+        </div>
+        <div class="settings-pane" data-settings-pane="data" hidden>
         <h3>DỮ LIỆU CỦA BẠN</h3>
         <button class="action-row" id="exportBackup"><span>⇧</span><div><b>Sao lưu ra tệp JSON</b><small>Tạo bản sao lưu dữ liệu hiện tại</small></div><i>›</i></button>
         <button class="action-row" id="importBackup"><span>⇩</span><div><b>Khôi phục từ tệp JSON</b><small>Tệp sao lưu thay thế dữ liệu hiện tại</small></div><i>›</i></button>
         <input id="backupFileInput" type="file" accept="application/json,.json" hidden />
         <button class="action-row danger-row" id="clearData"><span>⌫</span><div><b>Xóa dữ liệu hiện tại</b><small>Xóa giao dịch, tài sản và khoản nợ</small></div><i>›</i></button>
+        </div>
         <p class="version">Dòng Tiền · Tài chính của bạn, rõ ràng hơn.</p>
       </section>
     </div>
