@@ -213,6 +213,13 @@ test('the auth gate includes a visible retry action for startup errors', () => {
   assert.match(appSource, /#authGateRetry'\)\.addEventListener\('click'/);
 });
 
+test('every static ID selector in the app has a matching HTML element', () => {
+  const htmlIds = new Set([...indexHtml.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const appIds = new Set([...appSource.matchAll(/\$\('#([A-Za-z][\w-]*)'\)/g)].map((match) => match[1]));
+  const missingIds = [...appIds].filter((id) => !htmlIds.has(id));
+  assert.deepEqual(missingIds, []);
+});
+
 test('a hung auth session check exits the spinner and retry recovers', async () => {
   const app = createHarness({
     sessions: [never(), Promise.resolve({ data: { session: null }, error: null })],
