@@ -747,7 +747,7 @@ test('bigint strings across transactions, accounts, and movements render as numb
       }],
       list_space_balance_movements: [{
         data: [{
-          id: 'movement-1', account_name: 'Cash', movement_type: 'adjustment',
+          id: 'movement-1', account_name: 'Cash', movement_type: 'transaction',
           amount: '-500', occurred_at: '2026-11-27T00:00:00Z', note: '',
         }],
         error: null,

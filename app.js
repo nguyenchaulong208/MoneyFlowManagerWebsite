@@ -1573,7 +1573,7 @@
   function friendlyError(error) {
     const message = String(error?.message || error || '');
     if (error?.code === 'PGRST202' && error?.rpcName === 'remove_space_account') {
-      return 'Database chưa có hàm xóa tài sản. Hãy chạy migration 20261130120000_remove_space_account.sql trên Supabase.';
+      return 'Database chưa có hàm xóa tài khoản. Hãy chạy migration 20261204000000_hard_delete_and_adjustment_audit.sql trên Supabase.';
     }
     if (error?.code === 'PGRST202' && ['list_shareable_accounts', 'set_account_share'].includes(error?.rpcName)) {
       return 'Database chưa có tính năng chia sẻ tài khoản. Hãy chạy migration 20261201000000_shared_accounts.sql trên Supabase.';
@@ -1613,7 +1613,7 @@
     $('#amountLabelText').textContent = mode === 'transaction' ? 'SỐ TIỀN' : 'SỐ DƯ ĐẦU KỲ';
     $('#amountInput').required = mode === 'transaction';
     $('#accountFormHelp').hidden = mode === 'transaction';
-    $('#accountFormHelp').textContent = 'Có thể để trống hoặc 0 ₫ nếu chưa có số dư. Các giao dịch liên kết sau này sẽ tự cập nhật số dư.';
+    $('#accountFormHelp').textContent = 'Có thể để trống hoặc 0 ₫ nếu chưa có số dư. Giao dịch liên kết sẽ tự cập nhật số dư; thay đổi thủ công được ghi riêng trong nhật ký điều chỉnh.';
     $('#amountInput').value = '';
     $('#nameInput').value = '';
     $('#debtNameInput').value = '';
@@ -1659,7 +1659,7 @@
       });
     } else {
       $('#amountLabelText').textContent = kind === 'asset' ? 'SỐ DƯ HIỆN TẠI' : 'DƯ NỢ HIỆN TẠI';
-      $('#accountFormHelp').textContent = 'Nếu đổi số dư, phần chênh lệch sẽ được ghi vào Biến động số dư dưới dạng Điều chỉnh.';
+      $('#accountFormHelp').textContent = 'Nếu đổi số dư, phần chênh lệch chỉ được lưu trong nhật ký điều chỉnh riêng, không xuất hiện trong biến động giao dịch.';
       if (kind === 'asset') {
         $('#nameInput').value = item.name;
         $('#assetKindInput').value = item.accountTypeId;
@@ -1756,7 +1756,7 @@
   async function deleteBy(id, kind) {
     if (!hasCloudSession()) return;
     if (kind === 'transaction') {
-      if (!confirm('Xóa giao dịch này? Số dư các tài khoản liên kết sẽ được hoàn lại.')) return;
+      if (!confirm('Xóa vĩnh viễn giao dịch này và các biến động số dư liên quan? Số dư tài khoản liên kết sẽ được hoàn lại. Thao tác này không thể hoàn tác.')) return;
       try {
         const { error } = await supabaseClient.from('transactions').delete().eq('id', id).eq('space_id', activeSpace.id);
         if (error) throw error;
@@ -1770,17 +1770,15 @@
     const isAsset = kind === 'asset';
     const label = isAsset ? 'tài sản' : 'khoản phải trả';
     const account = (isAsset ? data.assets : data.debts).find((item) => item.id === id);
-    if (!confirm(`Xóa ${label} “${account?.name || ''}”?\n\nNếu ${label} đã có giao dịch hoặc biến động, ứng dụng sẽ ẩn nó khỏi danh sách và không tính vào tổng nữa, nhưng vẫn giữ lịch sử để số liệu các tháng trước không bị sai.`)) return;
+    if (!confirm(`Xóa vĩnh viễn ${label} “${account?.name || ''}” và toàn bộ lịch sử số dư của tài khoản? Giao dịch liên quan vẫn được giữ để bảo toàn thu chi nhưng sẽ bị bỏ liên kết với tài khoản này. Thao tác này không thể hoàn tác.`)) return;
     try {
-      const { data: result, error } = await rpcWithName('remove_space_account', {
+      const { error } = await rpcWithName('remove_space_account', {
         p_space_id: activeSpace.id, p_account_kind: isAsset ? 'asset' : 'liability', p_account_id: id,
       });
       if (error) throw error;
       data = await loadSpaceData(activeSpace.id, filter);
       renderAll();
-      setCloudStatus(result === 'archived'
-        ? `Đã ẩn ${label} “${account?.name || ''}”. Lịch sử giao dịch và biến động vẫn được giữ.`
-        : `Đã xóa ${label} “${account?.name || ''}”.`);
+      setCloudStatus(`Đã xóa vĩnh viễn ${label} “${account?.name || ''}” và lịch sử số dư của tài khoản.`);
     } catch (error) {
       setCloudStatus(`Không thể xóa ${label}: ${friendlyError(error)}`, true);
     }
@@ -2305,7 +2303,12 @@
     try {
       const parsed = JSON.parse(await file.text());
       if (!['dong-tien-backup-v1', 'dong-tien-backup-v2'].includes(parsed.format)) throw new Error('Tệp không đúng định dạng sao lưu của Dòng Tiền.');
-      const restored = { transactions: parsed.transactions, assets: parsed.assets, debts: parsed.debts, movements: parsed.movements || [] };
+      const restored = {
+        transactions: parsed.transactions,
+        assets: parsed.assets,
+        debts: parsed.debts,
+        movements: (parsed.movements || []).filter((movement) => movement.movement_type !== 'adjustment'),
+      };
       validateData(restored);
       if (!activeSpace || activeSpace.kind !== 'personal') throw new Error('Chỉ có thể khôi phục bản sao lưu trong không gian cá nhân.');
       if (!confirm(`Khôi phục dữ liệu: ${restored.transactions.length} giao dịch, ${restored.assets.length} tài sản và ${restored.debts.length} khoản nợ? Dữ liệu hiện tại sẽ bị thay thế.`)) return;
