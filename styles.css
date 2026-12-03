@@ -1046,6 +1046,12 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .health-signal strong { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
 .health-signal span { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .health-empty { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.analysis-page-heading { gap: 20px; }
+.analysis-period-picker { display: grid; flex: 0 0 196px; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.analysis-period-picker input[type="month"] { width: 100%; min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); box-shadow: 0 3px 12px rgba(28, 43, 36, .04); color: var(--ink); color-scheme: light; font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: normal; transition: border-color .16s ease, box-shadow .16s ease; }
+.analysis-period-picker input[type="month"]:hover { border-color: #b8c9bd; }
+.analysis-period-picker input[type="month"]:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 58, 138, .14); }
+.analysis-period-picker input[type="month"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
 .balance-mix-panel .panel-title { align-items: flex-start; }
 .balance-mix-panel .panel-title p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .balance-mix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
@@ -1073,11 +1079,15 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .activity-stat b { overflow-wrap: anywhere; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 680px) {
+  .analysis-page-heading { align-items: flex-start; flex-wrap: wrap; }
+  .analysis-period-picker { flex-basis: 196px; margin-left: auto; }
   .health-signal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 16px; }
   .balance-mix-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
 @media (max-width: 380px) {
+  .analysis-page-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+  .analysis-period-picker { max-width: 320px; flex-basis: auto; margin-left: 0; }
   .analysis-health-main { align-items: flex-start; flex-direction: column; gap: 8px; }
   .analysis-health-main > strong { text-align: left; }
   .health-signal-grid { grid-template-columns: minmax(0, 1fr); }

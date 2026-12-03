@@ -294,6 +294,13 @@ test('analysis keeps period comparison, cash-flow detail, and non-duplicated met
   assert.match(completionMigration, /\(period_income - period_expense\) \/ nullif\(period_income, 0\)/);
 });
 
+test('analysis month picker has a styled, responsive control', () => {
+  assert.match(styles, /\.analysis-period-picker \{ display: grid; flex: 0 0 196px;/);
+  assert.match(styles, /\.analysis-period-picker input\[type="month"\] \{[^}]*min-height: 46px;[^}]*border-radius: 11px/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*?\.analysis-period-picker \{ flex-basis: 196px; margin-left: auto;/);
+  assert.match(styles, /@media \(max-width: 380px\) \{[\s\S]*?\.analysis-page-heading \{ align-items: stretch; flex-direction: column;/);
+});
+
 test('comparison chart plots real paired month aggregates and handles signed net cash flow', () => {
   const chart = comparisonChart.render({
     current: { income: 12000000, expense: 14500000, net: -2500000 },
