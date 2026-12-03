@@ -67,6 +67,7 @@ function createHarness({
         value: '', checked: false, options: [], dataset: {}, style: {}, open: false,
         selectionStart: 0, selectionEnd: 0,
         classList: { toggle() {}, add() {}, remove() {} },
+        focus() {},
         showModal() { this.open = true; },
         close() { this.open = false; },
         scrollIntoView() {},
@@ -319,8 +320,19 @@ test('grouped money values submit as integers and fractional VND is rejected', a
   app.input('#amountInput', '12345678');
   app.submit('#financeForm');
   await flushPromises();
+  assert.match(app.elements.get('#formError').textContent, /ngày giao dịch/i);
+  assert.equal(app.insertCalls.length, 0);
+
+  app.setValue('#transactionDateInput', '2026-11-25');
+  app.submit('#financeForm');
+  await flushPromises();
   assert.equal(app.insertCalls[0].table, 'transactions');
   assert.equal(app.insertCalls[0].payload.amount, 12345678);
+  const savedDate = new Date(app.insertCalls[0].payload.date);
+  assert.equal(
+    `${savedDate.getFullYear()}-${String(savedDate.getMonth() + 1).padStart(2, '0')}-${String(savedDate.getDate()).padStart(2, '0')}`,
+    '2026-11-25',
+  );
 
   app.input('#amountInput', '-123');
   app.submit('#financeForm');
@@ -332,6 +344,34 @@ test('grouped money values submit as integers and fractional VND is rejected', a
   await flushPromises();
   assert.match(app.elements.get('#formError').textContent, /số nguyên/);
   assert.equal(app.insertCalls.length, 1);
+});
+
+test('editing a transaction prepopulates its local calendar date', async () => {
+  const transactionDate = '2026-11-25T18:30:00.000Z';
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    rpcResults: {
+      list_visible_space_transactions: [
+        { data: [{ id: 'tx-date', type: 'expense', amount: 100, category: 'Food', date: transactionDate, source_space_id: 'space-1' }], error: null },
+        emptyResult,
+      ],
+    },
+  });
+  await flushPromises();
+
+  const editButton = {
+    dataset: { editKind: 'transaction', editId: 'tx-date' },
+    closest: () => null,
+  };
+  app.documentClick({
+    closest: (selector) => selector === '[data-edit-kind]' ? editButton : null,
+  });
+
+  const expectedDate = new Date(transactionDate);
+  assert.equal(
+    app.elements.get('#transactionDateInput').value,
+    `${expectedDate.getFullYear()}-${String(expectedDate.getMonth() + 1).padStart(2, '0')}-${String(expectedDate.getDate()).padStart(2, '0')}`,
+  );
 });
 
 test('an account history selection renders signed movement and its cumulative balance', async () => {

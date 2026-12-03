@@ -88,6 +88,24 @@
     if (!/^[+-]?(?:\d+(?:,\d*)?|,\d*)$/.test(normalized)) return NaN;
     return Number(normalized.replace(',', '.'));
   }
+  function localDateInputValue(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    const pad = (part) => String(part).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+  function transactionDateTimestamp(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    const [, yearText, monthText, dayText] = match;
+    const date = new Date(0);
+    date.setFullYear(Number(yearText), Number(monthText) - 1, Number(dayText));
+    date.setHours(0, 0, 0, 0);
+    if (date.getFullYear() !== Number(yearText)
+      || date.getMonth() + 1 !== Number(monthText)
+      || date.getDate() !== Number(dayText)) return null;
+    return date.toISOString();
+  }
   function formatMoneyInput(input) {
     const original = input.value;
     const selectionStart = input.selectionStart == null ? original.length : input.selectionStart;
@@ -1689,6 +1707,8 @@
     $('#debtFields').hidden = mode !== 'debt';
     $('#amountLabelText').textContent = mode === 'transaction' ? 'SỐ TIỀN' : 'SỐ DƯ ĐẦU KỲ';
     $('#amountInput').required = mode === 'transaction';
+    $('#transactionDateInput').value = mode === 'transaction' ? localDateInputValue(new Date()) : '';
+    $('#transactionDateInput').required = mode === 'transaction';
     $('#accountFormHelp').hidden = mode === 'transaction';
     $('#accountFormHelp').textContent = 'Có thể để trống hoặc 0 ₫ nếu chưa có số dư. Giao dịch liên kết sẽ tự cập nhật số dư; thay đổi thủ công được ghi riêng trong nhật ký điều chỉnh.';
     $('#amountInput').value = '';
@@ -1717,6 +1737,7 @@
     formatMoneyInput($('#amountInput'));
     if (kind === 'transaction') {
       transactionType = item.type;
+      $('#transactionDateInput').value = localDateInputValue(item.date);
       setTransferTabVisible(false);
       $$('[data-type]').forEach((button) => button.classList.toggle('active', button.dataset.type === transactionType));
       updateCategories();
@@ -2247,7 +2268,10 @@
       let item;
       let table;
       let transfer = null;
+      let transactionDate = null;
       if (formMode === 'transaction') {
+        transactionDate = transactionDateTimestamp($('#transactionDateInput').value);
+        if (!transactionDate) throw new Error('Vui lòng chọn ngày giao dịch hợp lệ.');
         const links = pendingTransactionLinks();
         if (transactionType === 'transfer') {
           if (!links.linkedAssetId || !links.linkedAssetId2) throw new Error('Chọn tài sản chuyển đi và tài sản nhận.');
@@ -2257,7 +2281,7 @@
           assertSufficientBalances(links, amount);
           item = {
             id:editingItem?.id || makeId(), type:transactionType, amount, category:$('#categoryInput').value,
-            note:$('#noteInput').value.trim(), date:editingItem?.date || new Date().toISOString(),
+            note:$('#noteInput').value.trim(), date:transactionDate,
             paymentMethod:editingItem?.paymentMethod || 'cash',
             ...links,
           };
@@ -2285,7 +2309,7 @@
           p_space_id:activeSpace.id, p_movement_type:'transfer',
           p_source_kind:'asset', p_source_id:transfer.sourceId,
           p_destination_kind:'asset', p_destination_id:transfer.destinationId,
-          p_amount:amount, p_note:$('#noteInput').value.trim(), p_occurred_at:new Date().toISOString(),
+          p_amount:amount, p_note:$('#noteInput').value.trim(), p_occurred_at:transactionDate,
         });
         if (error) throw error;
       } else {
