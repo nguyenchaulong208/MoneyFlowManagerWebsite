@@ -8,6 +8,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const migration = read('supabase/migrations/20261127000000_financial_ledger_reporting.sql');
 const movementMigration = read('supabase/migrations/20261127010000_account_movement_ledger.sql');
 const balanceHistoryMigration = read('supabase/migrations/20261203000000_account_balance_history.sql');
+const hardDeleteMigration = read('supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
 const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
@@ -114,7 +115,7 @@ test('restore subtracts linked effects before replaying them', () => {
   assert.match(app, /transactions:await fetchAllTransactions\(activeSpace\.id\)/);
 });
 
-test('durable movements are space-scoped, append-only, and reverse transaction effects', () => {
+test('durable movements are space-scoped and preserve transaction edit reversals', () => {
   assert.match(movementMigration, /create table if not exists public\.account_movements/i);
   assert.match(movementMigration, /enable row level security/i);
   assert.match(movementMigration, /Members can view account movements/i);
@@ -123,6 +124,21 @@ test('durable movements are space-scoped, append-only, and reverse transaction e
   assert.match(movementMigration, /transaction_reversal', old\.id, 1/i);
   assert.match(movementMigration, /transaction_reversal', old\.id, 2/i);
   assert.match(movementMigration, /apply_account_movement/i);
+});
+
+test('deleted transactions and accounts purge their balance history while manual edits use a separate audit log', () => {
+  assert.match(hardDeleteMigration, /create or replace function public\.purge_deleted_transaction_movements/i);
+  assert.match(hardDeleteMigration, /before delete on public\.transactions/i);
+  assert.match(hardDeleteMigration, /delete from public\.account_movements where source_transaction_id = old\.id/i);
+  assert.match(hardDeleteMigration, /create table if not exists public\.account_balance_adjustment_logs/i);
+  assert.match(hardDeleteMigration, /insert into public\.account_balance_adjustment_logs/i);
+  assert.match(hardDeleteMigration, /create or replace function public\.remove_space_account/i);
+  assert.match(hardDeleteMigration, /delete from public\.account_movements\s+where account_kind = p_account_kind and account_id = p_account_id/i);
+  assert.match(hardDeleteMigration, /reject_account_adjustment_movement/i);
+  assert.match(hardDeleteMigration, /revoke all on function public\.record_account_movement/i);
+  assert.match(app, /movements: \(parsed\.movements \|\| \[\]\)\.filter\(\(movement\) => movement\.movement_type !== 'adjustment'\)/);
+  assert.match(app, /Xóa vĩnh viễn giao dịch này và các biến động số dư liên quan/);
+  assert.match(app, /Xóa vĩnh viễn \$\{label\}/);
 });
 
 test('opening movement backfills provide every target column in order', () => {
@@ -343,6 +359,7 @@ test('category and finance type labels can be renamed without rewriting transact
 
 test('migration parity check detects balance drift and missing linked transaction legs', () => {
   assert.match(parityCheck, /sum\(amount\) as ledger_balance/i);
+  assert.match(parityCheck, /account_balance_adjustment_logs/i);
   assert.match(parityCheck, /stored_balance is distinct from/i);
   assert.match(parityCheck, /transaction_leg = linked_legs\.transaction_leg/i);
   assert.match(completionMigration, /get_space_financial_summary_v2/i);
