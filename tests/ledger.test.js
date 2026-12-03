@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const migration = read('supabase/migrations/20261127000000_financial_ledger_reporting.sql');
 const movementMigration = read('supabase/migrations/20261127010000_account_movement_ledger.sql');
+const balanceHistoryMigration = read('supabase/migrations/20261203000000_account_balance_history.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
 const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
@@ -162,6 +163,10 @@ test('account and movement history reads are bounded and keyset-paginated', () =
   assert.match(movementMigration, /public\.list_space_balance_movements/i);
   assert.match(movementMigration, /\(item\.created_at, item\.id\) < \(p_before_created_at, p_before_id\)/i);
   assert.match(movementMigration, /limit p_limit/i);
+  assert.match(balanceHistoryMigration, /public\.list_account_balance_history/i);
+  assert.match(balanceHistoryMigration, /public\.is_space_member\(p_space_id\)/i);
+  assert.match(balanceHistoryMigration, /sum\(item\.amount\) over[\s\S]*order by item\.occurred_at, item\.created_at, item\.id/i);
+  assert.match(balanceHistoryMigration, /\(history\.occurred_at, history\.created_at, history\.id\)\s*<\s*\(/i);
   assert.match(movementMigration, /search requires at least two characters/i);
   assert.match(movementMigration, /p_limit not between 1 and 25/i);
   assert.doesNotMatch(app, /from\('assets'\)\.select/);
@@ -171,6 +176,8 @@ test('account and movement history reads are bounded and keyset-paginated', () =
   assert.match(html, /id="loadMoreAssets"/);
   assert.match(html, /id="loadMoreDebts"/);
   assert.match(html, /id="loadMoreMovements"/);
+  assert.match(html, /id="accountHistoryAccount"/);
+  assert.match(html, /id="loadMoreAccountHistory"/);
 });
 
 test('restore preserves archived accounts and imported movement history without replaying it', () => {
