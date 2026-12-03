@@ -600,7 +600,6 @@
     $('#cloudSetupHint').hidden = configured;
     $('#connectionSummary').textContent = activeUser ? `Đã kết nối · ${activeSpace?.name || 'đang tải không gian'}` : configured ? 'Đăng nhập để mở dữ liệu tài chính riêng tư' : 'Cần cấu hình Supabase để sử dụng';
     $('#sidebarAccountStatus').textContent = activeUser ? activeUser.email : configured ? 'Cần đăng nhập' : 'Chưa cấu hình';
-    $('#privacyNoteText').textContent = activeSpace?.kind === 'family' ? `Đang xem không gian chia sẻ: ${activeSpace.name}.` : 'Dữ liệu cá nhân chỉ hiển thị với bạn.';
     if (activeUser) $('#signedInEmail').textContent = activeUser.email;
     $('#authGate').hidden = Boolean(activeUser && activeSpace && !authLoading);
     $('#appContent').hidden = !activeUser || !activeSpace || authLoading;
