@@ -968,10 +968,13 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .account-history-picker { display: block; max-width: 480px; margin: 14px 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
 .account-history-picker select { display: block; width: 100%; min-height: 44px; margin-top: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; letter-spacing: normal; }
 .account-history-status { margin: 12px 0; color: var(--muted); }
-.account-history-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.account-history-table-wrap { max-width: 100%; max-height: min(62vh, 560px); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .account-history-table { width: 100%; min-width: 620px; border-collapse: collapse; text-align: left; }
 .account-history-table th, .account-history-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .account-history-table th { background: var(--surface-soft); color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+@media (min-width: 681px) {
+  .account-history-table thead th { position: sticky; z-index: 1; top: 0; }
+}
 .account-history-table td { color: var(--ink-soft); font-size: 13px; }
 .account-history-table tbody tr:last-child td { border-bottom: 0; }
 .account-history-table td small { display: block; margin-top: 3px; color: var(--muted); }
@@ -1081,6 +1084,7 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 @media (max-width: 680px) {
   .analysis-page-heading { align-items: flex-start; flex-wrap: wrap; }
   .analysis-period-picker { flex-basis: 196px; margin-left: auto; }
+  .account-history-table-wrap { max-height: min(58dvh, 520px); }
   .health-signal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 16px; }
   .balance-mix-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
