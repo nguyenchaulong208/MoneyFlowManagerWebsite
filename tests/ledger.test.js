@@ -308,6 +308,12 @@ test('account balance history stays inside a bounded scroll area', () => {
   assert.match(html, /id="loadMoreAccountHistory"/);
 });
 
+test('desktop account list rows wrap actions without collapsing account labels', () => {
+  assert.match(styles, /\.account-row \{ gap: 12px; flex-wrap: wrap; \}/);
+  assert.match(styles, /\.account-row \.row-actions \{ flex: 0 0 100%;/);
+  assert.match(styles, /\.account-list-dialog-body \{[^}]*min-width: 0;[^}]*overflow-x: hidden;[^}]*overflow-y: auto/);
+});
+
 test('comparison chart plots real paired month aggregates and handles signed net cash flow', () => {
   const chart = comparisonChart.render({
     current: { income: 12000000, expense: 14500000, net: -2500000 },
