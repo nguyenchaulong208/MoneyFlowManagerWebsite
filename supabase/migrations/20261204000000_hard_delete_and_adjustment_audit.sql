@@ -256,7 +256,8 @@ begin
 end;
 $$;
 
-create or replace function public.list_space_balance_movements(
+drop function if exists public.list_space_balance_movements(uuid, timestamptz, uuid, integer);
+create function public.list_space_balance_movements(
   p_space_id uuid, p_before_created_at timestamptz default null, p_before_id uuid default null,
   p_limit integer default 50
 )

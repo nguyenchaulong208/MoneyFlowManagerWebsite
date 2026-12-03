@@ -126,6 +126,7 @@ async function createLedgerDatabase({ applyHardening = true } = {}) {
     [movementSql, 'prevent_direct_account_balance_update'],
     [movementSql, 'record_account_transfer'],
     [movementSql, 'record_account_movement'],
+    [movementSql, 'list_space_balance_movements'],
     [reportingSql, 'list_space_transactions'],
     [movementSql, 'get_space_financial_summary'],
     [dashboardSql, 'get_space_financial_summary_v2'],

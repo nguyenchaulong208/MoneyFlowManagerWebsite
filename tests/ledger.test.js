@@ -133,6 +133,7 @@ test('deleted transactions and accounts purge their balance history while manual
   assert.match(hardDeleteMigration, /create table if not exists public\.account_balance_adjustment_logs/i);
   assert.match(hardDeleteMigration, /insert into public\.account_balance_adjustment_logs/i);
   assert.match(hardDeleteMigration, /create or replace function public\.remove_space_account/i);
+  assert.match(hardDeleteMigration, /drop function if exists public\.list_space_balance_movements\(uuid, timestamptz, uuid, integer\)/i);
   assert.match(hardDeleteMigration, /delete from public\.account_movements\s+where account_kind = p_account_kind and account_id = p_account_id/i);
   assert.match(hardDeleteMigration, /reject_account_adjustment_movement/i);
   assert.match(hardDeleteMigration, /revoke all on function public\.record_account_movement/i);
