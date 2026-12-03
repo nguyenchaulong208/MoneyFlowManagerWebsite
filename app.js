@@ -2004,7 +2004,10 @@
       $('#accountHistoryAccount').value = `${kind}:${id}`;
       void openAccountHistory(kind, id);
       $('#accountHistorySection').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    } else if (edit) editItem(edit.dataset.editKind, edit.dataset.editId);
+    } else if (edit) {
+      if (edit.closest('#accountListDialog')) $('#accountListDialog').close();
+      editItem(edit.dataset.editKind, edit.dataset.editId);
+    }
     else if (saveCategory) void (async () => {
       $('#categoryError').hidden = true;
       try {

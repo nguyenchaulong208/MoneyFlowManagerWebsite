@@ -233,6 +233,14 @@ test('every static ID selector in the app has a matching HTML element', () => {
   assert.deepEqual(missingIds, []);
 });
 
+test('editing an account from the account list closes the dialog before opening its form', () => {
+  const clickHandler = appSource.slice(
+    appSource.indexOf("document.addEventListener('click', (event) => {"),
+    appSource.indexOf("document.addEventListener('change', (event) => {"),
+  );
+  assert.match(clickHandler, /else if \(edit\) \{\s*if \(edit\.closest\('#accountListDialog'\)\) \$\('#accountListDialog'\)\.close\(\);\s*editItem\(edit\.dataset\.editKind, edit\.dataset\.editId\);/);
+});
+
 test('a hung auth session check exits the spinner and retry recovers', async () => {
   const app = createHarness({
     sessions: [never(), Promise.resolve({ data: { session: null }, error: null })],
