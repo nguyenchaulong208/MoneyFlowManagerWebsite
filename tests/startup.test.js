@@ -374,6 +374,50 @@ test('editing a transaction prepopulates its local calendar date', async () => {
   );
 });
 
+test('dashboard and analysis merge duplicate labels and add their amounts', async () => {
+  const groupedSummary = {
+    ...summaryResult.data,
+    assets_value: 968000,
+    debts_value: 500000,
+    liabilities_value: 500000,
+    net_worth: 468000,
+    assets_by_type: [
+      { type: 'Tiền mặt', amount: '500000' },
+      { type: '  tiền mặt ', amount: '268000' },
+      { type: 'Đầu tư', amount: '200000' },
+    ],
+    liabilities_by_type: [
+      { type: 'Thẻ tín dụng', amount: '300000' },
+      { type: ' thẻ tín dụng ', amount: '200000' },
+    ],
+    month_categories: [
+      { category: 'Ăn uống', amount: '100000' },
+      { category: ' ăn uống ', amount: '50000' },
+    ],
+  };
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    summary: { data: groupedSummary, error: null },
+  });
+  await flushPromises();
+
+  const assetOverview = app.elements.get('#assetTypeBreakdown').innerHTML;
+  const assetAnalysis = app.elements.get('#analysisAssetMix').innerHTML;
+  const debtOverview = app.elements.get('#liabilityTypeBreakdown').innerHTML;
+  const debtAnalysis = app.elements.get('#analysisDebtMix').innerHTML;
+  const categoryAnalysis = app.elements.get('#categoryList').innerHTML;
+  assert.equal((assetOverview.match(/Tiền mặt/g) || []).length, 1);
+  assert.equal((assetAnalysis.match(/Tiền mặt/g) || []).length, 1);
+  assert.match(assetOverview, /768\.000 ₫/);
+  assert.match(assetAnalysis, /768\.000 ₫/);
+  assert.equal((debtOverview.match(/Thẻ tín dụng/g) || []).length, 1);
+  assert.equal((debtAnalysis.match(/Thẻ tín dụng/g) || []).length, 1);
+  assert.match(debtOverview, /500\.000 ₫/);
+  assert.match(debtAnalysis, /500\.000 ₫/);
+  assert.equal((categoryAnalysis.match(/Ăn uống/g) || []).length, 1);
+  assert.match(categoryAnalysis, /150\.000 ₫/);
+});
+
 test('an account history selection renders signed movement and its cumulative balance', async () => {
   const app = createHarness({
     sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],

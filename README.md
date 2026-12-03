@@ -83,6 +83,8 @@ RLS là ranh giới bảo vệ dữ liệu; không dựa vào bộ lọc UI. M�
 
 Giao dịch, tài sản, khoản phải trả và biến động số dư được tải theo trang keyset có giới hạn; tìm tài khoản liên kết cũng chỉ trả tối đa 25 kết quả. Lịch sử giao dịch có thể hiển thị giao dịch từ mọi không gian người dùng là thành viên; số liệu dashboard và báo cáo vẫn được tính riêng theo không gian đang chọn. Bộ đếm và tổng thu/chi trong danh sách lịch sử được tính trên toàn bộ các không gian thành viên; số dư, tỷ lệ chi/thu, tỷ lệ tiết kiệm, trả nợ/vay/mua tài sản trong tháng và tổng hợp theo loại được tính trong PostgreSQL qua RPC có kiểm tra membership, không tính từ các trang đang hiển thị. Dữ liệu tài chính vẫn được bảo vệ bởi RLS.
 
+Dashboard và báo cáo gộp các loại tài sản, nợ và danh mục có nhãn trùng nhau (không phân biệt hoa thường hoặc khoảng trắng đầu/cuối), đồng thời cộng số tiền để tránh lặp dòng mà không làm thay đổi tổng số liệu.
+
 Sổ biến động ghi số dư mở đầu, giao dịch, chuyển khoản, mua tài sản, vay và trả nợ; RLS chỉ cho thành viên của đúng không gian đọc. Điều chỉnh số dư thủ công chỉ được lưu trong bảng nhật ký riêng, không xuất hiện thành một giao dịch trong sổ biến động. Mọi biến động giao dịch được ghi từ một form duy nhất (nút ＋ ở trang Giao dịch) gồm ba tab:
 
 Trong **Tài sản & nợ**, nút **Lịch sử** trên từng tài khoản mở danh sách biến động theo thời điểm phát sinh, gồm số tiền tăng/giảm và số dư lũy kế sau từng biến động. Danh sách tải theo trang và tính số dư từ toàn bộ sổ của tài khoản; trường tiền trong form tự chèn dấu phân cách hàng nghìn theo định dạng Việt Nam khi nhập. Số tiền VND chỉ nhận số nguyên; phần thập phân được giữ nguyên lúc nhập và báo lỗi khi lưu thay vì bị đổi thành số khác.

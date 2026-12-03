@@ -79,6 +79,18 @@
     }
     return value;
   }
+  function mergeLabeledAmounts(items, labelField) {
+    const groups = new Map();
+    for (const item of items) {
+      const label = String(item[labelField] ?? '').trim();
+      const key = label.toLocaleLowerCase('vi-VN');
+      const existing = groups.get(key);
+      if (existing) existing.amount += item.amount;
+      else groups.set(key, { ...item, [labelField]: label });
+    }
+    return [...groups.values()].sort((left, right) =>
+      right.amount - left.amount || left[labelField].localeCompare(right[labelField], 'vi-VN'));
+  }
   const optionalFinancialNumber = (value, field, fallback = null) =>
     value == null || value === '' ? fallback : financialNumber(value, field);
   const formatMoney = (value) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
@@ -1163,18 +1175,18 @@
     const assetsValue = financialNumber(totals.assets_value, 'assets_value');
     const debtsValue = financialNumber(totals.debts_value ?? totals.liabilities_value, 'debts_value');
     const cashValue = optionalFinancialNumber(totals.cash_value ?? totals.liquid_assets_value, 'cash_value', 0);
-    const assetsByType = financialArray(totals.assets_by_type, 'assets_by_type').map((item, index) => {
+    const assetsByType = mergeLabeledAmounts(financialArray(totals.assets_by_type, 'assets_by_type').map((item, index) => {
       const value = financialObject(item, `assets_by_type[${index}]`);
       return { ...value, amount: financialNumber(value.amount, `assets_by_type[${index}].amount`) };
-    });
-    const liabilitiesByType = financialArray(totals.liabilities_by_type, 'liabilities_by_type').map((item, index) => {
+    }), 'type');
+    const liabilitiesByType = mergeLabeledAmounts(financialArray(totals.liabilities_by_type, 'liabilities_by_type').map((item, index) => {
       const value = financialObject(item, `liabilities_by_type[${index}]`);
       return { ...value, amount: financialNumber(value.amount, `liabilities_by_type[${index}].amount`) };
-    });
-    const monthCategories = financialArray(totals.month_categories, 'month_categories').map((item, index) => {
+    }), 'type');
+    const monthCategories = mergeLabeledAmounts(financialArray(totals.month_categories, 'month_categories').map((item, index) => {
       const value = financialObject(item, `month_categories[${index}]`);
       return { ...value, amount: financialNumber(value.amount, `month_categories[${index}].amount`) };
-    });
+    }), 'category');
     const optionalText = (value, field) => {
       if (value == null || value === '') return '';
       if (typeof value !== 'string') {
