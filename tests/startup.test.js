@@ -57,9 +57,12 @@ function createHarness({
     if (!elements.has(selector)) {
       elements.set(selector, {
         selector, hidden: false, disabled: false, textContent: '', innerHTML: '',
-        value: '', checked: false, options: [], dataset: {}, style: {},
+        value: '', checked: false, options: [], dataset: {}, style: {}, open: false,
         selectionStart: 0, selectionEnd: 0,
         classList: { toggle() {}, add() {}, remove() {} },
+        showModal() { this.open = true; },
+        close() { this.open = false; },
+        scrollIntoView() {},
         setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
         addEventListener(type, handler) { listeners.set(`${selector}:${type}`, handler); },
       });
@@ -245,6 +248,19 @@ test('a rejected auth session check shows safe diagnostics and retry', async () 
   assert.doesNotMatch(JSON.stringify(app.warnings), /secret-token|private@example\.test/);
 });
 
+test('signing in closes settings and reveals the dashboard', async () => {
+  const app = createHarness();
+  await flushPromises();
+  app.elements.set('#settingsModal', { hidden: false });
+
+  app.emitAuth('SIGNED_IN', signedInSession);
+  await flushPromises();
+
+  assert.equal(app.elements.get('#settingsModal').hidden, true);
+  assert.equal(app.elements.get('#appContent').hidden, false);
+  assert.match(appSource, /navigate\('overview', \{ history: false, scroll: false \}\)/);
+});
+
 test('money input groups thousands while preserving the caret and decimal separator', () => {
   const app = createHarness();
   app.input('#amountInput', '1234567', 4);
@@ -323,6 +339,66 @@ test('an account history selection renders signed movement and its cumulative ba
     },
   );
 });
+
+  test('account summaries show a short preview and open a paginated full list', async () => {
+    const firstPage = Array.from({ length: 51 }, (_, index) => ({
+      id: `asset-${index}`, name: `Cash ${index}`, kind: 'cash', value: String(index * 1000),
+      created_at: `2026-12-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+      account_type_id: 'cash-type', account_type_label: 'Cash', is_liquid: true,
+    }));
+    const secondPage = [{
+      id: 'asset-51', name: 'Cash 51', kind: 'cash', value: '51000',
+      created_at: '2026-12-52T00:00:00Z',
+      account_type_id: 'cash-type', account_type_label: 'Cash', is_liquid: true,
+    }];
+    const app = createHarness({
+      sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+      rpcResults: {
+        list_space_assets: [{ data: firstPage, error: null }, { data: secondPage, error: null }],
+      },
+    });
+    await flushPromises();
+
+    assert.equal((app.elements.get('#assetList').innerHTML.match(/class="item-row"/g) || []).length, 3);
+    assert.match(app.elements.get('#openAssetList').textContent, /50\+/);
+    app.click('#openAssetList');
+    assert.equal(app.elements.get('#accountListDialog').open, true);
+    assert.equal((app.elements.get('#accountListBody').innerHTML.match(/class="item-row account-row/g) || []).length, 50);
+    assert.equal(app.elements.get('#loadMoreAccountList').hidden, false);
+
+    app.click('#loadMoreAccountList');
+    await flushPromises();
+    assert.equal((app.elements.get('#accountListBody').innerHTML.match(/class="item-row account-row/g) || []).length, 51);
+    assert.equal(app.elements.get('#loadMoreAccountList').hidden, true);
+  });
+
+  test('changing the analysis month reloads the matching report period', async () => {
+    const nextSummary = {
+      data: { ...summaryResult.data, month_income: '54000', month_expense: '18000', month_net_cash_flow: '36000' },
+      error: null,
+    };
+    const app = createHarness({
+      sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+      summary: { data: { ...summaryResult.data, month_income: '10000' }, error: null },
+      rpcResults: {
+        get_space_financial_summary_v2: [summaryResult, nextSummary],
+        get_space_financial_summary_comparison: [
+          comparisonResult,
+          { data: { ...comparisonResult.data, current: { month_income: '54000', month_expense: '18000', month_net_cash_flow: '36000' } }, error: null },
+        ],
+      },
+    });
+    await flushPromises();
+
+    app.change('#analysisPeriodInput', '2024-02');
+    await flushPromises();
+
+    const summaryCalls = app.rpcCalls.filter(({ name }) => name === 'get_space_financial_summary_v2');
+    assert.equal(summaryCalls.length, 2);
+    assert.equal(summaryCalls[1].args.p_month_start, new Date(2024, 1, 1).toISOString());
+    assert.equal(summaryCalls[1].args.p_month_end, new Date(2024, 2, 1).toISOString());
+    assert.equal(app.comparisonChartCalls.at(-1).current.income, 54000);
+  });
 
 test('a hung spaces query exits loading and retry completes startup', async () => {
   const app = createHarness({
@@ -710,7 +786,7 @@ test('empty and nullable summary fields render safe zeroes or unavailable ratios
   );
 });
 
-test('bigint strings across transactions, accounts, and movements render as numbers', async () => {
+test('bigint strings across transactions and accounts render as numbers', async () => {
   const numericSummary = Object.fromEntries(
     Object.entries(summaryResult.data).map(([field, value]) => [
       field,
@@ -745,13 +821,6 @@ test('bigint strings across transactions, accounts, and movements render as numb
         }],
         error: null,
       }],
-      list_space_balance_movements: [{
-        data: [{
-          id: 'movement-1', account_name: 'Cash', movement_type: 'transaction',
-          amount: '-500', occurred_at: '2026-11-27T00:00:00Z', note: '',
-        }],
-        error: null,
-      }],
     },
     summary: { data: numericSummary, error: null },
   });
@@ -759,7 +828,7 @@ test('bigint strings across transactions, accounts, and movements render as numb
 
   assert.equal(app.elements.get('#appContent').hidden, false);
   assert.match(app.elements.get('#assetList').innerHTML, /250\.000 ₫/);
-  assert.match(app.elements.get('#movementList').innerHTML, /500 ₫/);
+  assert.equal(app.rpcCalls.some(({ name }) => name === 'list_space_balance_movements'), false);
   assert.doesNotMatch(
     [...app.elements.values()].map(({ textContent, innerHTML }) => `${textContent} ${innerHTML}`).join(' '),
     /NaN/,
