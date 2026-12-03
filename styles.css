@@ -1111,7 +1111,7 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .account-summary-card .empty { margin: 6px 0; padding: 16px 8px; border: 0; background: transparent; }
 .account-summary-card .empty > span, .account-summary-card .empty p { display: none; }
 .account-list-open { min-height: 44px; margin-top: 6px; padding: 0 2px; font-size: 13px; }
-.account-row { gap: 12px; }
+.account-row { gap: 12px; flex-wrap: wrap; }
 .account-row .item-main b { font-size: 14px; }
 .account-row .item-main small { font-size: 12px; }
 .account-row .item-amount { font-size: 14px; }
@@ -1121,7 +1121,7 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .account-list-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .account-list-dialog-heading h2 { margin: 0; font-size: 20px; }
 .account-list-dialog-heading button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 24px; }
-.account-list-dialog-body { max-height: min(58dvh, 520px); padding: 2px 3px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
+.account-list-dialog-body { max-height: min(58dvh, 520px); min-width: 0; padding: 2px 3px 2px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .account-list-dialog .load-more-button { width: 100%; margin-top: 12px; }
 .breakdown-more, .balance-mix-more, .category-more { grid-column: 1 / -1; color: var(--primary); }
 .breakdown-more summary, .balance-mix-more summary, .category-more summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 13px; font-weight: 650; list-style-position: inside; }
