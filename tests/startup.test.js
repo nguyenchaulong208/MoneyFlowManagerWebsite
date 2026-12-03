@@ -30,6 +30,12 @@ const comparisonResult = {
   },
   error: null,
 };
+const visibleTransactionSummaryResult = {
+  data: [{
+    transaction_count: 0, income_count: 0, expense_count: 0, total_income: 0, total_expense: 0,
+  }],
+  error: null,
+};
 
 function never() {
   return new Promise(() => {});
@@ -114,7 +120,8 @@ function createHarness({
       rpcCalls.push({ name, args });
       const queue = rpcResults[name] || [];
       const fallback = name === 'get_space_financial_summary_v2' ? summary
-        : name === 'get_space_financial_summary_comparison' ? comparison : emptyResult;
+        : name === 'get_space_financial_summary_comparison' ? comparison
+          : name === 'get_visible_transaction_summary' ? visibleTransactionSummaryResult : emptyResult;
       return next(queue, fallback, args);
     },
   };
@@ -524,7 +531,7 @@ test('a hung financial data RPC times out and can be retried', async () => {
       Promise.resolve({ data: { session: signedInSession }, error: null }),
     ],
     rpcResults: {
-      list_space_transactions: [never(), emptyResult],
+      list_visible_space_transactions: [never(), emptyResult],
     },
   });
   await flushPromises();
@@ -551,7 +558,7 @@ test('a timed-out space switch restores the current space and can be retried', a
     sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
     spaceResults: [{ data: [personal, second], error: null }],
     rpcResults: {
-      list_space_transactions: [emptyResult, emptyResult, emptyResult, never(), emptyResult],
+      list_visible_space_transactions: [emptyResult, emptyResult, emptyResult, never(), emptyResult],
     },
   });
   await flushPromises();
@@ -594,7 +601,7 @@ test('sequential space switches load and persist data for each selected space', 
   assert.match(app.elements.get('#connectionSummary').textContent, /Cá nhân/);
   assert.equal(app.storageGet('dong-tien-active-space'), 'space-1');
   const loadedSpaceIds = app.rpcCalls
-    .filter(({ name }) => name === 'list_space_transactions')
+    .filter(({ name }) => name === 'list_visible_space_transactions')
     .map(({ args }) => args.p_space_id);
   assert.ok(loadedSpaceIds.includes('space-1'));
   assert.ok(loadedSpaceIds.includes('space-2'));
@@ -676,7 +683,7 @@ test('a rejected financial RPC does not expose its error text and can be retried
       Promise.resolve({ data: { session: signedInSession }, error: null }),
     ],
     rpcResults: {
-      list_space_transactions: [
+      list_visible_space_transactions: [
         Promise.resolve({ data: null, error: { code: '42501', message: 'private@example.test secret-token' } }),
         emptyResult,
       ],
@@ -880,7 +887,7 @@ test('bigint strings across transactions and accounts render as numbers', async 
   const app = createHarness({
     sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
     rpcResults: {
-      list_space_transactions: [
+      list_visible_space_transactions: [
         { data: [{ id: 'tx-1', type: 'expense', amount: '12000', category: 'Food', date: '2026-11-27T00:00:00Z' }], error: null },
         emptyResult,
       ],
@@ -972,16 +979,57 @@ test('startup reads bounded pages from a 100,000-transaction mock instead of loa
   const app = createHarness({
     sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
     rpcResults: {
-      list_space_transactions: [pageFromMock, pageFromMock],
+      list_visible_space_transactions: [pageFromMock, pageFromMock],
     },
   });
 
   await flushPromises();
 
-  const transactionCalls = app.rpcCalls.filter(({ name }) => name === 'list_space_transactions');
+  const transactionCalls = app.rpcCalls.filter(({ name }) => name === 'list_visible_space_transactions');
   assert.deepEqual(transactionCalls.map(({ args }) => args.p_limit), [51, 5]);
   assert.equal(returnedRows, 56);
   assert.ok(returnedRows < recordCount);
   assert.equal(app.tableCalls.includes('transactions'), false);
   assert.equal(app.elements.get('#appContent').hidden, false);
+});
+
+test('transaction history includes transactions from both member spaces and marks cross-space rows read-only', async () => {
+  const personal = { id: 'space-1', name: 'Cá nhân', kind: 'personal', owner_id: 'user-1' };
+  const family = { id: 'space-2', name: 'Nhà', kind: 'family', owner_id: 'user-1' };
+  const historyPage = {
+    data: [
+      { id: 'family-tx', type: 'expense', amount: 2000, category: 'Ăn uống', note: 'Bữa tối', date: '2026-11-27T00:00:00Z', source_space_id: family.id },
+      { id: 'personal-tx', type: 'income', amount: 5000, category: 'Lương', note: 'Lương tháng', date: '2026-11-26T00:00:00Z', source_space_id: personal.id },
+    ],
+    error: null,
+  };
+  const visibleTotals = {
+    data: [{ transaction_count: 2, income_count: 1, expense_count: 1, total_income: 5000, total_expense: 2000 }],
+    error: null,
+  };
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    spaceResults: [{ data: [family, personal], error: null }],
+    rpcResults: {
+      list_visible_space_transactions: [historyPage, historyPage, historyPage, historyPage],
+      get_visible_transaction_summary: [visibleTotals, visibleTotals],
+    },
+  });
+  await flushPromises();
+
+  const personalHistory = app.elements.get('#transactionList').innerHTML;
+  assert.match(personalHistory, /Bữa tối/);
+  assert.match(personalHistory, /Lương tháng/);
+  assert.match(personalHistory, /Gia đình · Nhà/);
+  assert.doesNotMatch(personalHistory, /data-edit-kind="transaction" data-edit-id="family-tx"/);
+  assert.doesNotMatch(personalHistory, /data-delete-transaction="family-tx"/);
+  assert.equal(app.elements.get('#filteredCount').textContent, '2');
+
+  app.change('#activeSpaceSelect', family.id);
+  await flushPromises();
+  const familyHistory = app.elements.get('#transactionList').innerHTML;
+  assert.match(familyHistory, /Bữa tối/);
+  assert.match(familyHistory, /Lương tháng/);
+  assert.match(familyHistory, /Cá nhân · Cá nhân/);
+  assert.doesNotMatch(familyHistory, /data-edit-kind="transaction" data-edit-id="personal-tx"/);
 });

@@ -2,6 +2,8 @@
 with required_rpcs (rpc_name, argument_types, required_migration) as (
   values
     ('list_space_transactions', 'uuid, timestamptz, text, integer, text', '20261127010000'),
+    ('list_visible_space_transactions', 'uuid, timestamptz, text, integer, text', '20261205000000'),
+    ('get_visible_transaction_summary', 'uuid', '20261205000000'),
     ('list_space_assets', 'uuid, timestamptz, text, integer, boolean', '20261127010000'),
     ('list_space_liabilities', 'uuid, timestamptz, text, integer, boolean', '20261127010000'),
     ('list_space_balance_movements', 'uuid, timestamptz, uuid, integer', '20261127010000'),
