@@ -301,6 +301,13 @@ test('analysis month picker has a styled, responsive control', () => {
   assert.match(styles, /@media \(max-width: 380px\) \{[\s\S]*?\.analysis-page-heading \{ align-items: stretch; flex-direction: column;/);
 });
 
+test('account balance history stays inside a bounded scroll area', () => {
+  assert.match(styles, /\.account-history-table-wrap \{[^}]*max-height: min\(62vh, 560px\);[^}]*overflow: auto/);
+  assert.match(styles, /@media \(min-width: 681px\) \{\s*\.account-history-table thead th \{ position: sticky;/);
+  assert.match(styles, /\.account-history-table-wrap \{ max-height: min\(58dvh, 520px\); \}/);
+  assert.match(html, /id="loadMoreAccountHistory"/);
+});
+
 test('comparison chart plots real paired month aggregates and handles signed net cash flow', () => {
   const chart = comparisonChart.render({
     current: { income: 12000000, expense: 14500000, net: -2500000 },
