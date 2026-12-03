@@ -219,6 +219,14 @@ Chọn tài khoản
   -> renderAccountHistory()
        -> thời điểm + loại biến động + tăng/giảm + running_balance
 
+Lịch sử giao dịch
+  -> list_visible_space_transactions
+       ├── union transactions (thu/chi)
+       └── ghép hai account_movements cùng transfer_id -> một dòng chuyển khoản
+  -> renderTransactions() -> transactionRow()
+       ├── phân biệt transfer khỏi income/expense
+       └── số tiền chuyển không cộng vào dòng tiền ròng
+
 Chọn tháng
   -> reportPeriod()
   -> loadSpaceData() với khoảng tháng
@@ -302,12 +310,14 @@ Các RPC security-sensitive kiểm tra `auth.uid()`/membership/role, giới hạ
 10. `20261203000000_account_balance_history.sql` — lịch sử theo tài khoản với running balance.
 11. `20261204000000_hard_delete_and_adjustment_audit.sql` — audit điều chỉnh, hard-delete movement và xóa tài khoản.
 12. `20261205000000_shared_transaction_history.sql` — đọc lịch sử transaction trong mọi space người dùng là thành viên, kèm source space.
+13. `20261206000000_transfer_transaction_history.sql` — ghép mỗi cặp account movement transfer thành một record lịch sử và thêm count/tổng chuyển khoản riêng.
 
 Không chỉnh sửa migration đã áp dụng để thay đổi production; tạo migration timestamp mới và chạy theo quy trình staging/backup/parity trong README.
 
 ## 7. Chia sẻ và gửi lời mời
 
 - RLS/membership cho phép người dùng xem các transaction thuộc các space họ là thành viên; `list_visible_space_transactions` trả `source_space_id`.
+- Chuyển khoản được ghép từ hai movement cùng `transfer_id` thành một dòng; tổng chuyển khoản tách riêng, không nhập vào tổng thu/chi hay dòng tiền ròng.
 - Dashboard và báo cáo vẫn gọi summary cho **space đang chọn**; cross-space history không làm gộp tổng tài chính giữa các space.
 - UI có tham chiếu `list_shareable_accounts` và `set_account_share` để bật/tắt chia sẻ tài khoản cá nhân vào gia đình.
 - `send-invite/index.ts` xác thực Bearer token bằng Supabase Auth, gọi RPC tạo invite rồi gửi Resend; nếu email lỗi, cố thu hồi invite. Function không dùng service-role key.

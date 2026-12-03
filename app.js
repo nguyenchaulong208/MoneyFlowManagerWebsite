@@ -340,6 +340,7 @@
   }
 
   function transactionRow(item, { deletable = true } = {}) {
+    const isTransfer = item.type === 'transfer';
     const positive = item.type === 'income';
     const date = new Date(item.date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
     const isCurrentSpace = !item.sourceSpaceId || item.sourceSpaceId === activeSpace?.id;
@@ -353,10 +354,13 @@
     // Show money flow: the leg money leaves (asset ↓ or liability ↑) first.
     const flowsOut = (leg) => (leg.kind === 'asset') === (leg.effect === 'decrease');
     const flow = transactionLegs(item).sort((a, b) => Number(flowsOut(b)) - Number(flowsOut(a))).map(accountName);
-    return `<div class="transaction-row ${positive ? 'income' : ''}">
-      <span class="icon" aria-hidden="true">${positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || item.category)}</b><small>${escapeHtml(item.category)} · ${escapeHtml(date)}${sourceLabel ? ` · ${escapeHtml(sourceLabel)}` : ''}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
-      <span class="transaction-amount ${positive ? 'income' : ''}">${positive ? '+' : '−'}${formatMoney(item.amount)}</span>
-      ${deletable && isCurrentSpace ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
+    const description = isTransfer ? 'Chuyển khoản' : item.category;
+    return `<div class="transaction-row ${positive ? 'income' : ''} ${isTransfer ? 'transfer' : ''}">
+      <span class="icon" aria-hidden="true">${isTransfer
+        ? '<svg viewBox="0 0 24 24"><path d="M4 8h15m0 0-3-3m3 3-3 3M20 16H5m0 0 3 3m-3-3 3-3"/></svg>'
+        : positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || description)}</b><small>${escapeHtml(description)} · ${escapeHtml(date)}${sourceLabel ? ` · ${escapeHtml(sourceLabel)}` : ''}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
+      <span class="transaction-amount ${positive ? 'income' : ''}">${isTransfer ? '' : positive ? '+' : '−'}${formatMoney(item.amount)}</span>
+      ${!isTransfer && deletable && isCurrentSpace ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
   }
 
   function empty(title) {
@@ -392,11 +396,14 @@
   function renderTransactions() {
     const summary = data.visibleTransactionSummary || data.summary;
     const count = filter === 'income' ? summary.income_count
-      : filter === 'expense' ? summary.expense_count : summary.transaction_count;
+      : filter === 'expense' ? summary.expense_count
+        : filter === 'transfer' ? summary.transfer_count || 0 : summary.transaction_count;
     const sum = filter === 'income' ? summary.total_income
       : filter === 'expense' ? -summary.total_expense
-        : summary.total_income - summary.total_expense;
+        : filter === 'transfer' ? summary.total_transfers || 0
+          : summary.total_income - summary.total_expense;
     $('#filteredCount').textContent = String(count);
+    $('#filteredSumLabel').textContent = filter === 'transfer' ? 'TỔNG CHUYỂN KHOẢN' : 'DÒNG TIỀN RÒNG';
     $('#filteredSum').textContent = (sum >= 0 ? '+' : '−') + formatMoney(Math.abs(sum));
     $('#filteredSum').style.color = sum >= 0 ? 'var(--primary)' : 'var(--danger)';
     $('#transactionList').innerHTML = data.transactions.length
@@ -776,8 +783,8 @@
     if (error?.code === 'PGRST202' && knownRpc) {
       const requiredMigration = {
         list_space_transactions: '20261127010000',
-        list_visible_space_transactions: '20261205000000',
-        get_visible_transaction_summary: '20261205000000',
+        list_visible_space_transactions: '20261206000000',
+        get_visible_transaction_summary: '20261206000000',
         list_space_assets: '20261127010000',
         list_space_liabilities: '20261127010000',
         list_space_balance_movements: '20261127010000',
@@ -1239,8 +1246,10 @@
         transaction_count: financialNumber(visibleTransactionTotals.transaction_count, 'visible_transaction_summary.transaction_count'),
         income_count: financialNumber(visibleTransactionTotals.income_count, 'visible_transaction_summary.income_count'),
         expense_count: financialNumber(visibleTransactionTotals.expense_count, 'visible_transaction_summary.expense_count'),
+        transfer_count: optionalFinancialNumber(visibleTransactionTotals.transfer_count, 'visible_transaction_summary.transfer_count', 0),
         total_income: financialNumber(visibleTransactionTotals.total_income, 'visible_transaction_summary.total_income'),
         total_expense: financialNumber(visibleTransactionTotals.total_expense, 'visible_transaction_summary.total_expense'),
+        total_transfers: optionalFinancialNumber(visibleTransactionTotals.total_transfers, 'visible_transaction_summary.total_transfers', 0),
       },
       assets: assets.items,
       debts: debts.items,

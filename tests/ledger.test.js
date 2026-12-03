@@ -10,6 +10,7 @@ const movementMigration = read('supabase/migrations/20261127010000_account_movem
 const balanceHistoryMigration = read('supabase/migrations/20261203000000_account_balance_history.sql');
 const hardDeleteMigration = read('supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql');
 const sharedHistoryMigration = read('supabase/migrations/20261205000000_shared_transaction_history.sql');
+const transferHistoryMigration = read('supabase/migrations/20261206000000_transfer_transaction_history.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
 const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
@@ -109,6 +110,19 @@ test('shared transaction history is membership-scoped, paginated, and labeled by
   assert.match(app, /sourceSpaceId: item\.source_space_id \|\| item\.space_id/);
   assert.match(app, /sourceLabel \? ` · \$\{escapeHtml\(sourceLabel\)\}`/);
   assert.match(app, /deletable && isCurrentSpace/);
+});
+
+test('transfer records appear once in history without entering income or expense totals', () => {
+  assert.match(transferHistoryMigration, /item\.movement_type = 'transfer'[\s\S]*?item\.transfer_id is not null/i);
+  assert.match(transferHistoryMigration, /having count\(\*\) = 2[\s\S]*?sum\(item\.amount\) = 0/i);
+  assert.match(transferHistoryMigration, /'transfer-' \|\| transfer\.transfer_id::text/i);
+  assert.match(transferHistoryMigration, /'income', 'expense', 'transfer'/i);
+  assert.match(transferHistoryMigration, /drop function public\.get_visible_transaction_summary\(uuid\)/i);
+  assert.match(transferHistoryMigration, /total_transfers bigint/i);
+  assert.match(app, /filter === 'transfer' \? summary\.transfer_count/);
+  assert.match(app, /filter === 'transfer' \? summary\.total_transfers/);
+  assert.match(app, /!isTransfer && deletable && isCurrentSpace/);
+  assert.match(html, /data-filter="transfer">Chuyển khoản/);
 });
 
 test('categories and account types are removed only when unused and otherwise archived', () => {

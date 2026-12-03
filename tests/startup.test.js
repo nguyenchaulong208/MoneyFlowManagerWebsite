@@ -32,7 +32,8 @@ const comparisonResult = {
 };
 const visibleTransactionSummaryResult = {
   data: [{
-    transaction_count: 0, income_count: 0, expense_count: 0, total_income: 0, total_expense: 0,
+    transaction_count: 0, income_count: 0, expense_count: 0, transfer_count: 0,
+    total_income: 0, total_expense: 0, total_transfers: 0,
   }],
   error: null,
 };
@@ -1099,21 +1100,70 @@ test('transaction history includes transactions from both member spaces and mark
       get_visible_transaction_summary: [visibleTotals, visibleTotals],
     },
   });
-  await flushPromises();
+    await flushPromises();
 
-  const personalHistory = app.elements.get('#transactionList').innerHTML;
-  assert.match(personalHistory, /Bữa tối/);
-  assert.match(personalHistory, /Lương tháng/);
-  assert.match(personalHistory, /Gia đình · Nhà/);
-  assert.doesNotMatch(personalHistory, /data-edit-kind="transaction" data-edit-id="family-tx"/);
-  assert.doesNotMatch(personalHistory, /data-delete-transaction="family-tx"/);
-  assert.equal(app.elements.get('#filteredCount').textContent, '2');
+    const personalHistory = app.elements.get('#transactionList').innerHTML;
+    assert.match(personalHistory, /Bữa tối/);
+    assert.match(personalHistory, /Lương tháng/);
+    assert.match(personalHistory, /Gia đình · Nhà/);
+    assert.doesNotMatch(personalHistory, /data-edit-kind="transaction" data-edit-id="family-tx"/);
+    assert.doesNotMatch(personalHistory, /data-delete-transaction="family-tx"/);
+    assert.equal(app.elements.get('#filteredCount').textContent, '2');
 
-  app.change('#activeSpaceSelect', family.id);
-  await flushPromises();
-  const familyHistory = app.elements.get('#transactionList').innerHTML;
-  assert.match(familyHistory, /Bữa tối/);
-  assert.match(familyHistory, /Lương tháng/);
-  assert.match(familyHistory, /Cá nhân · Cá nhân/);
-  assert.doesNotMatch(familyHistory, /data-edit-kind="transaction" data-edit-id="personal-tx"/);
+    app.change('#activeSpaceSelect', family.id);
+    await flushPromises();
+    const familyHistory = app.elements.get('#transactionList').innerHTML;
+    assert.match(familyHistory, /Bữa tối/);
+    assert.match(familyHistory, /Lương tháng/);
+    assert.match(familyHistory, /Cá nhân · Cá nhân/);
+    assert.doesNotMatch(familyHistory, /data-edit-kind="transaction" data-edit-id="personal-tx"/);
+});
+
+test('transaction history renders a transfer once with its two accounts and a neutral amount', async () => {
+    const transfer = {
+      id: 'transfer-00000000-0000-4000-8000-000000000099',
+      type: 'transfer',
+      amount: '250000',
+      category: 'Chuyển khoản',
+      note: 'Chuyển tiền tiết kiệm',
+      date: '2026-12-03T08:00:00.000Z',
+      balance_movement_type: 'transfer',
+      balance_movement_type_2: 'transfer',
+      linked_asset_id: 'cash-1',
+      balance_effect: 'decrease',
+      linked_asset_id_2: 'bank-1',
+      balance_effect_2: 'increase',
+      linked_asset_name: 'Ví tiền mặt',
+      linked_asset_name_2: 'Tài khoản ngân hàng',
+      source_space_id: 'space-1',
+    };
+    const app = createHarness({
+      sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+      rpcResults: {
+        list_visible_space_transactions: [
+          { data: [transfer], error: null },
+          { data: [transfer], error: null },
+        ],
+        get_visible_transaction_summary: [{
+          data: [{
+            transaction_count: 1, income_count: 0, expense_count: 0, transfer_count: 1,
+            total_income: 0, total_expense: 0, total_transfers: 250000,
+          }],
+          error: null,
+        }],
+      },
+    });
+    await flushPromises();
+
+    const history = app.elements.get('#transactionList').innerHTML;
+    assert.equal((history.match(/class="transaction-row [^"]*transfer/g) || []).length, 1);
+    assert.match(history, /class="transaction-row .*transfer"/);
+    assert.match(history, /Chuyển tiền tiết kiệm/);
+    assert.match(history, /Chuyển khoản/);
+    assert.match(history, /Ví tiền mặt → Tài khoản ngân hàng/);
+    assert.match(history, /250\.000 ₫/);
+    assert.doesNotMatch(history, /data-edit-kind="transaction"|data-delete-transaction/);
+    assert.equal(app.elements.get('#filteredCount').textContent, '1');
+    assert.equal(app.elements.get('#filteredSumLabel').textContent, 'DÒNG TIỀN RÒNG');
+    assert.equal(app.elements.get('#filteredSum').textContent, '+0 ₫');
 });
