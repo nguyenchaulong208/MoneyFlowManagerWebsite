@@ -190,11 +190,12 @@ test('account and movement history reads are bounded and keyset-paginated', () =
   assert.doesNotMatch(app, /from\('debts'\)\.select/);
   assert.match(app, /fetchAllAccounts\(activeSpace\.id, 'asset', true\)/);
   assert.match(app, /fetchAllMovements\(activeSpace\.id\)/);
-  assert.match(html, /id="loadMoreAssets"/);
-  assert.match(html, /id="loadMoreDebts"/);
-  assert.match(html, /id="loadMoreMovements"/);
+  assert.match(html, /id="accountListDialog"/);
+  assert.match(html, /id="loadMoreAccountList"/);
+  assert.doesNotMatch(html, /id="loadMoreMovements"/);
   assert.match(html, /id="accountHistoryAccount"/);
   assert.match(html, /id="loadMoreAccountHistory"/);
+  assert.doesNotMatch(app.slice(app.indexOf('async function loadSpaceData'), app.indexOf('function transactionPayload')), /fetchMovementPage/);
 });
 
 test('restore preserves archived accounts and imported movement history without replaying it', () => {
@@ -256,10 +257,15 @@ test('mobile layout keeps wealth breakdowns and account actions within narrow sc
   assert.match(styles, /@media \(max-width: 680px\)[\s\S]*?\.balance-mix-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?\.health-signal-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(styles, /\.analysis-health-main > strong \{[^}]*font-variant-numeric: tabular-nums/);
+  assert.match(styles, /\.account-history-table td::before \{[^}]*content: attr\(data-label\)/);
+  assert.match(styles, /\.account-list-dialog-body \{[^}]*overflow-y: auto/);
 });
 
 test('analysis keeps period comparison, cash-flow detail, and non-duplicated metrics', () => {
-  assert.match(html, /id="analysisPeriodDescription"/);
+  assert.match(html, /id="analysisPeriodInput" type="month"/);
+  assert.match(app, /input\.value = `\$\{now\.getFullYear\(\)\}-\$\{String\(now\.getMonth\(\) \+ 1\)\.padStart\(2, '0'\)\}`/);
+  assert.match(app, /#analysisPeriodInput'\)\.addEventListener\('change'/);
+  assert.doesNotMatch(html, /id="analysisPeriodDescription"/);
   assert.match(html, /id="comparisonChart"/);
   assert.match(html, /id="comparisonHeading">Thu, chi và dòng tiền/);
   assert.doesNotMatch(html, /id="analysisIncome"|id="analysisExpense"|id="analysisNet"|id="incomeBar"|id="expenseBar"/);
@@ -282,8 +288,8 @@ test('analysis keeps period comparison, cash-flow detail, and non-duplicated met
   assert.match(html, /id="monthNet"/);
   assert.match(app, /monthNet'\)\.textContent/);
   assert.match(completionMigration, /'month_net_cash_flow', period_income - period_expense/);
-  assert.match(html, /Chi tiêu ÷ thu nhập trong kỳ/);
-  assert.match(html, /Dòng tiền ròng ÷ thu nhập trong kỳ/);
+  assert.match(html, />CHI \/ THU</);
+  assert.match(html, />DÒNG TIỀN THÁNG</);
   assert.match(completionMigration, /period_expense \/ nullif\(period_income, 0\)/);
   assert.match(completionMigration, /\(period_income - period_expense\) \/ nullif\(period_income, 0\)/);
 });
