@@ -10,7 +10,9 @@
   });
   const emptyData = () => ({
     transactions: [], recentTransactions: [], assets: [], debts: [], liquidAssets: [], categories: [], financeTypes: [],
-    summary: emptySummary(), hasMoreTransactions: false, transactionCursor: null,
+    summary: emptySummary(),
+    visibleTransactionSummary: { transaction_count: 0, income_count: 0, expense_count: 0, total_income: 0, total_expense: 0 },
+    hasMoreTransactions: false, transactionCursor: null,
     hasMoreAssets: false, assetCursor: null, hasMoreDebts: false, debtCursor: null,
     hasMoreLiquidAssets: false, liquidAssetCursor: null,
   });
@@ -171,6 +173,10 @@
     };
   }
 
+  async function fetchVisibleTransactionPage(spaceId, cursor, transactionTypeFilter, limit = 50) {
+    return fetchTransactionPage(spaceId, cursor, transactionTypeFilter, limit, 'list_visible_space_transactions');
+  }
+
   async function openAccountHistory(kind, accountId) {
     const accounts = kind === 'asset' ? data.assets : data.debts;
     const account = accounts.find((item) => item.id === accountId);
@@ -306,6 +312,11 @@
   function transactionRow(item, { deletable = true } = {}) {
     const positive = item.type === 'income';
     const date = new Date(item.date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
+    const isCurrentSpace = !item.sourceSpaceId || item.sourceSpaceId === activeSpace?.id;
+    const sourceSpace = item.sourceSpaceId && !isCurrentSpace ? spaces.find((space) => space.id === item.sourceSpaceId) : null;
+    const sourceLabel = sourceSpace
+      ? `${sourceSpace.kind === 'family' ? 'Gia đình' : 'Cá nhân'} · ${sourceSpace.name}`
+      : '';
     const accountName = (leg) => leg.name
       || (leg.kind === 'asset' ? data.assets : data.debts).find((account) => account.id === leg.id)?.name
       || 'Tài khoản đã xóa';
@@ -313,9 +324,9 @@
     const flowsOut = (leg) => (leg.kind === 'asset') === (leg.effect === 'decrease');
     const flow = transactionLegs(item).sort((a, b) => Number(flowsOut(b)) - Number(flowsOut(a))).map(accountName);
     return `<div class="transaction-row ${positive ? 'income' : ''}">
-      <span class="icon" aria-hidden="true">${positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || item.category)}</b><small>${escapeHtml(item.category)} · ${escapeHtml(date)}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
+      <span class="icon" aria-hidden="true">${positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || item.category)}</b><small>${escapeHtml(item.category)} · ${escapeHtml(date)}${sourceLabel ? ` · ${escapeHtml(sourceLabel)}` : ''}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
       <span class="transaction-amount ${positive ? 'income' : ''}">${positive ? '+' : '−'}${formatMoney(item.amount)}</span>
-      ${deletable ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
+      ${deletable && isCurrentSpace ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
   }
 
   function empty(title) {
@@ -349,11 +360,12 @@
   }
 
   function renderTransactions() {
-    const count = filter === 'income' ? data.summary.income_count
-      : filter === 'expense' ? data.summary.expense_count : data.summary.transaction_count;
-    const sum = filter === 'income' ? data.summary.total_income
-      : filter === 'expense' ? -data.summary.total_expense
-        : data.summary.total_income - data.summary.total_expense;
+    const summary = data.visibleTransactionSummary || data.summary;
+    const count = filter === 'income' ? summary.income_count
+      : filter === 'expense' ? summary.expense_count : summary.transaction_count;
+    const sum = filter === 'income' ? summary.total_income
+      : filter === 'expense' ? -summary.total_expense
+        : summary.total_income - summary.total_expense;
     $('#filteredCount').textContent = String(count);
     $('#filteredSum').textContent = (sum >= 0 ? '+' : '−') + formatMoney(Math.abs(sum));
     $('#filteredSum').style.color = sum >= 0 ? 'var(--primary)' : 'var(--danger)';
@@ -734,6 +746,8 @@
     if (error?.code === 'PGRST202' && knownRpc) {
       const requiredMigration = {
         list_space_transactions: '20261127010000',
+        list_visible_space_transactions: '20261205000000',
+        get_visible_transaction_summary: '20261205000000',
         list_space_assets: '20261127010000',
         list_space_liabilities: '20261127010000',
         list_space_balance_movements: '20261127010000',
@@ -940,11 +954,12 @@
       linkedDebtName: item.linked_debt_name || null,
       linkedAssetName2: item.linked_asset_name_2 || null,
       linkedDebtName2: item.linked_debt_name_2 || null,
+      sourceSpaceId: item.source_space_id || item.space_id || null,
     };
   }
 
-  async function fetchTransactionPage(spaceId, cursor, transactionTypeFilter, limit = 50) {
-    const { data: result, error } = await rpcWithName('list_space_transactions', {
+  async function fetchTransactionPage(spaceId, cursor, transactionTypeFilter, limit = 50, rpcName = 'list_space_transactions') {
+    const { data: result, error } = await rpcWithName(rpcName, {
       p_space_id: spaceId,
       p_before_date: cursor?.date || null,
       p_before_id: cursor?.id || null,
@@ -1083,7 +1098,7 @@
   }
 
   async function reloadTransactions(transactionTypeFilter = filter) {
-    const page = await fetchTransactionPage(activeSpace.id, null, transactionTypeFilter);
+    const page = await fetchVisibleTransactionPage(activeSpace.id, null, transactionTypeFilter);
     data.transactions = page.transactions;
     data.hasMoreTransactions = page.hasMore;
     data.transactionCursor = page.cursor;
@@ -1095,9 +1110,10 @@
     accountHistory = { account: null, kind: null, movements: [], hasMore: false, cursor: null, loading: false, error: '' };
     $('#accountHistoryAccount').value = '';
     const period = reportPeriod();
-    const [transactionPage, recentPage, assets, debts, liquidAssets, categories, financeTypes, summaryV2, comparison] = await Promise.all([
-        fetchTransactionPage(spaceId, null, transactionTypeFilter),
-        fetchTransactionPage(spaceId, null, 'all', 4),
+    const [transactionPage, recentPage, visibleTransactionSummaryResult, assets, debts, liquidAssets, categories, financeTypes, summaryV2, comparison] = await Promise.all([
+        fetchVisibleTransactionPage(spaceId, null, transactionTypeFilter),
+        fetchVisibleTransactionPage(spaceId, null, 'all', 4),
+        rpcWithName('get_visible_transaction_summary', { p_space_id: spaceId }),
         fetchAccountPage(spaceId, 'asset', null),
         fetchAccountPage(spaceId, 'liability', null),
         fetchLiquidAssetPage(spaceId, null),
@@ -1114,12 +1130,16 @@
           p_month_end: period.end,
         }),
       ]);
-    const results = [transactionPage, recentPage, assets, debts, liquidAssets, categories, financeTypes, summaryV2, comparison];
+    const results = [transactionPage, recentPage, visibleTransactionSummaryResult, assets, debts, liquidAssets, categories, financeTypes, summaryV2, comparison];
     for (const result of results) {
       if (result?.error) throw result.error;
     }
     const totals = financialObject(summaryV2.data, 'summary');
     const cmp = comparison.data == null ? {} : financialObject(comparison.data, 'comparison');
+    const visibleTransactionTotals = financialObject(
+      financialArray(visibleTransactionSummaryResult.data, 'visible_transaction_summary')[0],
+      'visible_transaction_summary[0]',
+    );
     const monthIncome = financialNumber(totals.month_income, 'month_income');
     const monthExpense = financialNumber(totals.month_expense, 'month_expense');
     const assetsValue = financialNumber(totals.assets_value, 'assets_value');
@@ -1185,6 +1205,13 @@
     return {
       transactions: transactionPage.transactions,
       recentTransactions: recentPage.transactions,
+      visibleTransactionSummary: {
+        transaction_count: financialNumber(visibleTransactionTotals.transaction_count, 'visible_transaction_summary.transaction_count'),
+        income_count: financialNumber(visibleTransactionTotals.income_count, 'visible_transaction_summary.income_count'),
+        expense_count: financialNumber(visibleTransactionTotals.expense_count, 'visible_transaction_summary.expense_count'),
+        total_income: financialNumber(visibleTransactionTotals.total_income, 'visible_transaction_summary.total_income'),
+        total_expense: financialNumber(visibleTransactionTotals.total_expense, 'visible_transaction_summary.total_expense'),
+      },
       assets: assets.items,
       debts: debts.items,
       liquidAssets: liquidAssets.items,
@@ -1902,7 +1929,7 @@
     if (!activeSpace || !data.transactionCursor || !data.hasMoreTransactions) return;
     $('#loadMoreTransactions').disabled = true;
     try {
-      const page = await fetchTransactionPage(activeSpace.id, data.transactionCursor, filter);
+      const page = await fetchVisibleTransactionPage(activeSpace.id, data.transactionCursor, filter);
       data.transactions.push(...page.transactions);
       data.hasMoreTransactions = page.hasMore;
       data.transactionCursor = page.cursor;

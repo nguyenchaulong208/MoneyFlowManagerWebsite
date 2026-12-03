@@ -10,6 +10,7 @@ const migrationDir = path.join(root, 'supabase', 'migrations');
 const movementSql = fs.readFileSync(path.join(migrationDir, '20261127010000_account_movement_ledger.sql'), 'utf8');
 const balanceHistorySql = fs.readFileSync(path.join(migrationDir, '20261203000000_account_balance_history.sql'), 'utf8');
 const hardDeleteSql = fs.readFileSync(path.join(migrationDir, '20261204000000_hard_delete_and_adjustment_audit.sql'), 'utf8');
+const sharedHistorySql = fs.readFileSync(path.join(migrationDir, '20261205000000_shared_transaction_history.sql'), 'utf8');
 const reportingSql = fs.readFileSync(path.join(migrationDir, '20261127000000_financial_ledger_reporting.sql'), 'utf8');
 const dashboardSql = fs.readFileSync(path.join(migrationDir, '20261127120000_finance_dashboard_and_labels.sql'), 'utf8');
 const movementFixSql = fs.readFileSync(path.join(migrationDir, '20261127130000_account_movement_leg_cast_fix.sql'), 'utf8');
@@ -22,6 +23,8 @@ const rpcDiagnosticsSql = fs.readFileSync(
 
 const SPACE_ID = '00000000-0000-4000-8000-000000000001';
 const USER_ID = '00000000-0000-4000-8000-000000000002';
+const FAMILY_SPACE_ID = '00000000-0000-4000-8000-000000000003';
+const PRIVATE_SPACE_ID = '00000000-0000-4000-8000-000000000004';
 const CASH_TYPE_ID = '00000000-0000-4000-8000-000000000011';
 const INVESTMENT_TYPE_ID = '00000000-0000-4000-8000-000000000012';
 const LOAN_TYPE_ID = '00000000-0000-4000-8000-000000000013';
@@ -53,15 +56,19 @@ async function createLedgerDatabase({ applyHardening = true } = {}) {
     create role authenticated;
     create function auth.uid() returns uuid language sql stable
       as $$ select '${USER_ID}'::uuid $$;
-    create function public.is_space_member(p_space_id uuid) returns boolean
-      language sql stable as $$ select p_space_id is not null $$;
-
     create table public.spaces (
       id uuid primary key,
       kind text not null default 'personal'
     );
+    create table public.space_members (
+      space_id uuid not null,
+      user_id uuid not null,
+      primary key (space_id, user_id)
+    );
     insert into public.spaces (id) values ('${SPACE_ID}');
     insert into auth.users (id) values ('${USER_ID}');
+    create function public.is_space_member(p_space_id uuid) returns boolean
+      language sql stable as $$ select p_space_id is not null $$;
   `);
   await db.exec(extractTable(movementSql, 'space_finance_types'));
   await db.exec(extractTable(movementSql, 'account_movements'));
@@ -103,6 +110,11 @@ async function createLedgerDatabase({ applyHardening = true } = {}) {
       balance_movement_type text,
       balance_movement_type_2 text
     );
+    alter table public.transactions
+      add column payment_method text not null default 'cash',
+      add column expense_target text not null default 'none',
+      add column target_debt_id text,
+      add column target_asset_id text;
     create table public.transaction_categories (
       id uuid primary key,
       space_id uuid not null,
@@ -128,6 +140,8 @@ async function createLedgerDatabase({ applyHardening = true } = {}) {
     [movementSql, 'record_account_movement'],
     [movementSql, 'list_space_balance_movements'],
     [reportingSql, 'list_space_transactions'],
+    [sharedHistorySql, 'list_visible_space_transactions'],
+    [sharedHistorySql, 'get_visible_transaction_summary'],
     [movementSql, 'get_space_financial_summary'],
     [dashboardSql, 'get_space_financial_summary_v2'],
     [removalSql, 'remove_transaction_category'],
@@ -644,6 +658,62 @@ test('keyset transaction pages neither skip nor repeat rows sharing the same tim
   }
 });
 
+test('visible transaction history includes every member space and excludes inaccessible spaces', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await db.exec(`
+      insert into public.spaces (id, kind)
+      values ('${FAMILY_SPACE_ID}', 'family'), ('${PRIVATE_SPACE_ID}', 'family');
+      insert into public.space_members (space_id, user_id)
+      values ('${FAMILY_SPACE_ID}', '${USER_ID}');
+      insert into public.space_members (space_id, user_id)
+      values ('${SPACE_ID}', '${USER_ID}');
+      create or replace function public.is_space_member(p_space_id uuid) returns boolean
+        language sql stable as $$
+          select exists (
+            select 1 from public.space_members
+            where space_id = p_space_id and user_id = auth.uid()
+          )
+        $$;
+      insert into public.transactions (id, space_id, type, amount, category, date)
+      values
+        ('family-tx', '${FAMILY_SPACE_ID}', 'expense', 20, 'Family', '2026-06-15T12:00:00Z'),
+        ('private-tx', '${PRIVATE_SPACE_ID}', 'expense', 100, 'Private', '2026-06-15T12:00:00Z');
+    `);
+    await insertTransaction(db, { id: 'personal-tx', amount: 10 });
+
+    const collected = [];
+    let beforeDate = null;
+    let beforeId = null;
+    while (true) {
+      const { rows } = await db.query(
+        `select * from public.list_visible_space_transactions($1, $2, $3, 1, null)`,
+        [SPACE_ID, beforeDate, beforeId],
+      );
+      collected.push(...rows);
+      if (!rows.length) break;
+      beforeDate = rows[rows.length - 1].date;
+      beforeId = rows[rows.length - 1].id;
+    }
+
+    assert.deepEqual(collected.map((row) => row.id), ['personal-tx', 'family-tx']);
+    assert.deepEqual(collected.map((row) => row.source_space_id), [SPACE_ID, FAMILY_SPACE_ID]);
+    const { rows: summaries } = await db.query(
+      `select * from public.get_visible_transaction_summary($1)`,
+      [SPACE_ID],
+    );
+    assert.equal(Number(summaries[0].transaction_count), 2);
+    assert.equal(Number(summaries[0].expense_count), 2);
+    assert.equal(Number(summaries[0].total_expense), 30);
+    await assert.rejects(
+      db.query(`select * from public.list_visible_space_transactions($1, null, null, 10, null)`, [PRIVATE_SPACE_ID]),
+      /Space membership required/,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test('summary handles an empty period and income-only data without client-side history', async () => {
   const db = await createLedgerDatabase();
   try {
@@ -727,7 +797,7 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
       returns integer language sql immutable as $$ select 1 $$;
     `);
     const { rows } = await db.query(rpcDiagnosticsSql);
-    assert.equal(rows.length, 8);
+    assert.equal(rows.length, 10);
     assert.deepEqual(
       rows.map(({ rpc_name, installed }) => [rpc_name, installed]),
       [
@@ -739,6 +809,8 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
         ['list_space_liquid_assets', true],
         ['list_account_balance_history', false],
         ['remove_space_account', false],
+        ['get_visible_transaction_summary', false],
+        ['list_visible_space_transactions', false],
       ],
     );
   } finally {

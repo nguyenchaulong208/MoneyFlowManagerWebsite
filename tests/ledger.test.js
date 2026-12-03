@@ -9,6 +9,7 @@ const migration = read('supabase/migrations/20261127000000_financial_ledger_repo
 const movementMigration = read('supabase/migrations/20261127010000_account_movement_ledger.sql');
 const balanceHistoryMigration = read('supabase/migrations/20261203000000_account_balance_history.sql');
 const hardDeleteMigration = read('supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql');
+const sharedHistoryMigration = read('supabase/migrations/20261205000000_shared_transaction_history.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
 const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
@@ -88,10 +89,26 @@ test('transaction RPC uses a space-scoped composite keyset cursor and server-sid
   assert.match(migration, /create index if not exists transactions_space_type_date_id_idx/i);
   assert.match(migration, /public\.get_space_financial_summary/i);
   assert.match(migration, /month_categories/i);
-  assert.match(app, /rpcWithName\('list_space_transactions'/);
+  assert.match(app, /rpcWithName\(rpcName/);
   assert.match(app, /rpcWithName\('get_space_financial_summary_v2'/);
   assert.match(app, /data\.transactions\.push\(\.\.\.page\.transactions\)/);
   assert.match(html, /id="loadMoreTransactions"/);
+});
+
+test('shared transaction history is membership-scoped, paginated, and labeled by source space', () => {
+  assert.match(sharedHistoryMigration, /create or replace function public\.list_visible_space_transactions/i);
+  assert.match(sharedHistoryMigration, /security invoker/i);
+  assert.match(sharedHistoryMigration, /not public\.is_space_member\(p_space_id\)/i);
+  assert.match(sharedHistoryMigration, /join public\.space_members as member on member\.space_id = tx\.space_id and member\.user_id = auth\.uid\(\)/i);
+  assert.match(sharedHistoryMigration, /source_space_id uuid/i);
+  assert.match(sharedHistoryMigration, /\(tx\.date, tx\.id\) < \(p_before_date, p_before_id\)/i);
+  assert.match(sharedHistoryMigration, /order by tx\.date desc, tx\.id desc/i);
+  assert.match(sharedHistoryMigration, /create or replace function public\.get_visible_transaction_summary/i);
+  assert.match(sharedHistoryMigration, /grant execute on function public\.list_visible_space_transactions[\s\S]*?to authenticated/i);
+  assert.match(app, /fetchVisibleTransactionPage\(activeSpace\.id, data\.transactionCursor, filter\)/);
+  assert.match(app, /sourceSpaceId: item\.source_space_id \|\| item\.space_id/);
+  assert.match(app, /sourceLabel \? ` · \$\{escapeHtml\(sourceLabel\)\}`/);
+  assert.match(app, /deletable && isCurrentSpace/);
 });
 
 test('categories and account types are removed only when unused and otherwise archived', () => {
@@ -226,7 +243,7 @@ test('overview keeps one net-worth focus and one current balance breakdown', () 
   assert.match(app, /escapeHtml\(item\.type\)/);
   assert.doesNotMatch(app, /sumTypes\(assetRows|sumTypes\(liabilityRows/);
   assert.match(app, /rpcWithName\('list_space_liquid_assets'/);
-  assert.match(app, /fetchTransactionPage\(spaceId, null, 'all', 4\)/);
+  assert.match(app, /fetchVisibleTransactionPage\(spaceId, null, 'all', 4\)/);
   assert.match(app, /data\.summary\.liquid_assets_value/);
   assert.match(completionMigration, /public\.is_space_member\(p_space_id\)/);
   assert.match(completionMigration, /finance_type\.is_liquid/);
