@@ -37,10 +37,11 @@ function never() {
 
 function createHarness({
   sessions = [], spaceResults = [], rpcResults = {},
-  summary = summaryResult, comparison = comparisonResult,
+  summary = summaryResult, comparison = comparisonResult, financeTypes = [],
 } = {}) {
   const elements = new Map();
   const listeners = new Map();
+  const documentListeners = new Map();
   const timers = new Map();
   const warnings = [];
   const sessionValues = new Map();
@@ -100,6 +101,8 @@ function createHarness({
               data: [{ id: 'space-1', name: 'Cá nhân', kind: 'personal', owner_id: 'user-1' }],
               error: null,
             });
+          } else if (table === 'space_finance_types') {
+            result = { data: financeTypes, error: null };
           }
           return Promise.resolve(result).then(resolve, reject);
         },
@@ -119,7 +122,11 @@ function createHarness({
   const document = {
     querySelector: element,
     querySelectorAll: () => [],
-    addEventListener() {},
+    addEventListener(type, handler) {
+      const handlers = documentListeners.get(type) || [];
+      handlers.push(handler);
+      documentListeners.set(type, handlers);
+    },
     createElement: (selector) => element(selector),
   };
   const window = {
@@ -169,6 +176,11 @@ function createHarness({
       assert.ok(handler, `no click handler registered for ${selector}`);
       handler({ preventDefault() {} });
     },
+    documentClick(target) {
+      const handlers = documentListeners.get('click');
+      assert.ok(handlers?.length, 'no delegated click handler registered');
+      for (const handler of handlers) handler({ target });
+    },
     change(selector, value) {
       element(selector).value = value;
       const handler = listeners.get(`${selector}:change`);
@@ -184,6 +196,7 @@ function createHarness({
       assert.ok(handler, `no input handler registered for ${selector}`);
       handler({ target, currentTarget: target });
     },
+    setValue(selector, value) { element(selector).value = value; },
     submit(selector) {
       const handler = listeners.get(`${selector}:submit`);
       assert.ok(handler, `no submit handler registered for ${selector}`);
@@ -405,6 +418,62 @@ test('an account history selection renders signed movement and its cumulative ba
     assert.equal(summaryCalls[1].args.p_month_start, new Date(2024, 1, 1).toISOString());
     assert.equal(summaryCalls[1].args.p_month_end, new Date(2024, 2, 1).toISOString());
     assert.equal(app.comparisonChartCalls.at(-1).current.income, 54000);
+  });
+
+  test('finance type editor rejects empty and duplicate names before saving', async () => {
+    const app = createHarness({
+      sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+      financeTypes: [
+        { id: 'asset-cash', account_kind: 'asset', label: 'Tiền mặt', is_liquid: true, is_archived: false },
+        { id: 'liability-loan', account_kind: 'liability', label: 'Vay', is_liquid: false, is_archived: false },
+      ],
+      rpcResults: {
+        create_space_finance_type: [{ data: 'asset-new', error: null }],
+      },
+    });
+    await flushPromises();
+
+    app.setValue('#financeTypeKindInput', 'asset');
+    app.setValue('#financeTypeLabelInput', '   ');
+    app.submit('#financeTypeForm');
+    await flushPromises();
+    assert.match(app.elements.get('#financeTypeError').textContent, /1 đến 60 ký tự/);
+
+    app.setValue('#financeTypeLabelInput', '  TIỀN MẶT ');
+    app.submit('#financeTypeForm');
+    await flushPromises();
+    assert.match(app.elements.get('#financeTypeError').textContent, /đã được dùng/);
+    assert.equal(app.rpcCalls.some(({ name }) => name === 'create_space_finance_type'), false);
+
+    app.setValue('#financeTypeKindInput', 'liability');
+    app.setValue('#financeTypeLabelInput', 'Tiền mặt');
+    app.submit('#financeTypeForm');
+    await flushPromises();
+    assert.equal(app.rpcCalls.some(({ name }) => name === 'create_space_finance_type'), true);
+  });
+
+  test('finance type editor blocks renaming to another active type label', async () => {
+    const app = createHarness({
+      sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+      financeTypes: [
+        { id: 'asset-cash', account_kind: 'asset', label: 'Tiền mặt', is_liquid: true, is_archived: false },
+        { id: 'asset-saving', account_kind: 'asset', label: 'Tiết kiệm', is_liquid: false, is_archived: false },
+      ],
+    });
+    await flushPromises();
+
+    const row = { querySelector: () => ({ value: '  tiền MẶT ' }) };
+    const saveButton = {
+      dataset: { saveFinanceType: 'asset-saving' },
+      closest: (selector) => selector === '.member-row' ? row : null,
+    };
+    app.documentClick({
+      closest: (selector) => selector === '[data-save-finance-type]' ? saveButton : null,
+    });
+    await flushPromises();
+
+    assert.match(app.elements.get('#financeTypeError').textContent, /đã được dùng/);
+    assert.equal(app.rpcCalls.some(({ name }) => name === 'rename_space_finance_type'), false);
   });
 
 test('a hung spaces query exits loading and retry completes startup', async () => {

@@ -577,6 +577,17 @@
     }).join('') : '<p class="hint">Chưa có loại tài khoản.</p>';
   }
 
+  function validateFinanceTypeLabel(kind, label, exceptId = null) {
+    const normalized = label.trim();
+    if (!normalized || normalized.length > 60) throw new Error('Tên loại phải có từ 1 đến 60 ký tự.');
+    const duplicate = data.financeTypes.some((type) => type.id !== exceptId
+      && type.account_kind === kind
+      && !type.is_archived
+      && type.label.trim().toLocaleLowerCase('vi') === normalized.toLocaleLowerCase('vi'));
+    if (duplicate) throw new Error('Tên loại này đã được dùng trong cùng nhóm tài sản hoặc khoản phải trả.');
+    return normalized;
+  }
+
   function renderAll() { renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
 
   function setCloudStatus(message, isError = false) {
@@ -1957,7 +1968,7 @@
     $('#financeTypeError').hidden = true;
     try {
       const kind = $('#financeTypeKindInput').value;
-      const label = $('#financeTypeLabelInput').value.trim();
+      const label = validateFinanceTypeLabel(kind, $('#financeTypeLabelInput').value);
       const isLiquid = kind === 'asset' && $('#financeTypeLiquidInput').checked;
       const { data: id, error } = await supabaseClient.rpc('create_space_finance_type', {
         p_space_id: activeSpace.id, p_account_kind: kind, p_label: label, p_is_liquid: isLiquid,
@@ -2018,7 +2029,12 @@
       $('#financeTypeError').hidden = true;
       try {
         const financeType = data.financeTypes.find((item) => item.id === saveFinanceType.dataset.saveFinanceType);
-        const label = saveFinanceType.closest('.member-row').querySelector('[data-finance-type-label]').value.trim();
+        if (!financeType) throw new Error('Không tìm thấy loại tài khoản cần cập nhật. Tải lại trang và thử lại.');
+        const label = validateFinanceTypeLabel(
+          financeType.account_kind,
+          saveFinanceType.closest('.member-row').querySelector('[data-finance-type-label]').value,
+          financeType.id,
+        );
         const { error } = await supabaseClient.rpc('rename_space_finance_type', {
           p_space_id: activeSpace.id, p_type_id: financeType.id, p_label: label,
         });
