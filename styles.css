@@ -809,6 +809,7 @@ h2 { color: var(--ink); }
 .row-actions { gap: 8px; }
 .row-actions button, .member-row button { min-width: 44px; min-height: 40px; border-color: var(--line); border-radius: 9px; color: var(--ink-soft); font-size: 12px; }
 .row-actions button:last-child { border-color: #fecaca; color: var(--danger); }
+.row-actions button[data-account-history-kind] { border-color: var(--line); color: var(--primary); }
 .empty { border-color: #cbd5e1; border-radius: 12px; background: var(--surface); }
 .empty b { font-size: 14px; }
 .empty p, .hint { color: var(--muted); font-size: 13px; line-height: 1.55; }
@@ -962,6 +963,23 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
   .member-row { flex-wrap: wrap; }
   .row-actions button { min-width: 44px; }
 }
+
+.account-history-section { margin-top: 30px; }
+.account-history-picker { display: block; max-width: 480px; margin: 14px 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.account-history-picker select { display: block; width: 100%; min-height: 44px; margin-top: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; letter-spacing: normal; }
+.account-history-status { margin: 12px 0; color: var(--muted); }
+.account-history-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.account-history-table { width: 100%; min-width: 620px; border-collapse: collapse; text-align: left; }
+.account-history-table th, .account-history-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.account-history-table th { background: var(--surface-soft); color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.account-history-table td { color: var(--ink-soft); font-size: 13px; }
+.account-history-table tbody tr:last-child td { border-bottom: 0; }
+.account-history-table td small { display: block; margin-top: 3px; color: var(--muted); }
+.account-history-table td:nth-child(3), .account-history-table td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-history-table .positive { color: var(--positive); }
+.account-history-table .negative { color: var(--danger); }
+.account-history-table .history-running-balance { color: var(--ink); font-weight: 700; }
+.row-actions button[data-account-history-kind]:last-child { border-color: var(--line); color: var(--primary); }
 
 @media (max-width: 360px) {
   .app-shell { padding-right: 12px; padding-left: 12px; }

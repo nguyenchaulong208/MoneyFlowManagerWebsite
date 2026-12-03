@@ -46,6 +46,7 @@ function createHarness({
   const sessionValues = new Map();
   const rpcCalls = [];
   const tableCalls = [];
+  const insertCalls = [];
   const comparisonChartCalls = [];
   let nextTimerId = 0;
   let authListener = null;
@@ -57,7 +58,9 @@ function createHarness({
       elements.set(selector, {
         selector, hidden: false, disabled: false, textContent: '', innerHTML: '',
         value: '', checked: false, options: [], dataset: {}, style: {},
+        selectionStart: 0, selectionEnd: 0,
         classList: { toggle() {}, add() {}, remove() {} },
+        setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
         addEventListener(type, handler) { listeners.set(`${selector}:${type}`, handler); },
       });
     }
@@ -83,6 +86,10 @@ function createHarness({
         select() { return this; },
         eq() { return this; },
         order() { return this; },
+        insert(payload) {
+          insertCalls.push({ table, payload });
+          return Promise.resolve({ error: null });
+        },
         then(resolve, reject) {
           let result = emptyResult;
           if (table === 'spaces') {
@@ -151,6 +158,7 @@ function createHarness({
     get spaceQueryCount() { return spaceQueryCount; },
     get rpcCallCount() { return rpcCallCount; },
     rpcCalls,
+    insertCalls,
     comparisonChartCalls,
     tableCalls,
     click(selector) {
@@ -163,6 +171,20 @@ function createHarness({
       const handler = listeners.get(`${selector}:change`);
       assert.ok(handler, `no change handler registered for ${selector}`);
       handler({ target: { value }, preventDefault() {} });
+    },
+    input(selector, value, selectionStart = value.length, selectionEnd = selectionStart) {
+      const target = element(selector);
+      target.value = value;
+      target.selectionStart = selectionStart;
+      target.selectionEnd = selectionEnd;
+      const handler = listeners.get(`${selector}:input`);
+      assert.ok(handler, `no input handler registered for ${selector}`);
+      handler({ target, currentTarget: target });
+    },
+    submit(selector) {
+      const handler = listeners.get(`${selector}:submit`);
+      assert.ok(handler, `no submit handler registered for ${selector}`);
+      handler({ preventDefault() {} });
     },
     storageGet(key) { return sessionValues.get(key) || null; },
     emitAuth(event, session) {
@@ -221,6 +243,85 @@ test('a rejected auth session check shows safe diagnostics and retry', async () 
   assert.doesNotMatch(message, /secret-token|private@example\.test/);
   assert.equal(app.elements.get('#authGateRetry').hidden, false);
   assert.doesNotMatch(JSON.stringify(app.warnings), /secret-token|private@example\.test/);
+});
+
+test('money input groups thousands while preserving the caret and decimal separator', () => {
+  const app = createHarness();
+  app.input('#amountInput', '1234567', 4);
+  assert.equal(app.elements.get('#amountInput').value, '1.234.567');
+  assert.equal(app.elements.get('#amountInput').selectionStart, 5);
+
+  app.input('#amountInput', '1234567,50');
+  assert.equal(app.elements.get('#amountInput').value, '1.234.567,50');
+  assert.equal(app.elements.get('#amountInput').selectionStart, 12);
+
+  app.input('#amountInput', '-1234567');
+  assert.equal(app.elements.get('#amountInput').value, '-1.234.567');
+});
+
+test('grouped money values submit as integers and fractional VND is rejected', async () => {
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+  });
+  await flushPromises();
+
+  app.input('#amountInput', '12345678');
+  app.submit('#financeForm');
+  await flushPromises();
+  assert.equal(app.insertCalls[0].table, 'transactions');
+  assert.equal(app.insertCalls[0].payload.amount, 12345678);
+
+  app.input('#amountInput', '-123');
+  app.submit('#financeForm');
+  await flushPromises();
+  assert.equal(app.insertCalls.length, 1);
+
+  app.input('#amountInput', '12,5');
+  app.submit('#financeForm');
+  await flushPromises();
+  assert.match(app.elements.get('#formError').textContent, /số nguyên/);
+  assert.equal(app.insertCalls.length, 1);
+});
+
+test('an account history selection renders signed movement and its cumulative balance', async () => {
+  const app = createHarness({
+    sessions: [Promise.resolve({ data: { session: signedInSession }, error: null })],
+    rpcResults: {
+      list_space_assets: [{
+        data: [{
+          id: 'cash-1', name: 'Ví tiền', value: '10000', account_type_id: 'cash-type',
+          account_type_label: 'Tiền mặt', is_liquid: true,
+        }],
+        error: null,
+      }],
+      list_account_balance_history: [{
+        data: [{
+          id: 'movement-1', amount: '-500', movement_type: 'transaction', note: 'Ăn trưa',
+          occurred_at: '2026-12-01T05:00:00Z', created_at: '2026-12-01T05:00:00Z',
+          running_balance: '9500',
+        }],
+        error: null,
+      }],
+    },
+  });
+  await flushPromises();
+  assert.match(app.elements.get('#accountHistoryAccount').innerHTML, /Ví tiền/);
+
+  app.change('#accountHistoryAccount', 'asset:cash-1');
+  await flushPromises();
+
+  const html = app.elements.get('#accountHistoryContent').innerHTML;
+  assert.match(html, /Số dư lũy kế/);
+  assert.match(html, /Ăn trưa/);
+  assert.match(html, /−500 ₫/);
+  assert.match(html, /9\.500 ₫/);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(app.rpcCalls.find(({ name }) => name === 'list_account_balance_history').args)),
+    {
+      p_space_id: 'space-1', p_account_kind: 'asset', p_account_id: 'cash-1',
+      p_before_occurred_at: null, p_before_created_at: null, p_before_id: null, p_limit: 51,
+    },
+  );
 });
 
 test('a hung spaces query exits loading and retry completes startup', async () => {

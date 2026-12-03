@@ -149,6 +149,12 @@
           <div class="section-heading"><h2>Khoản phải trả</h2><button class="small-button danger" data-open-form="debt">＋ Thêm khoản nợ</button></div>
           <div id="debtList"></div>
           <button class="secondary-button load-more-button" id="loadMoreDebts" type="button" hidden>Tải thêm khoản phải trả</button>
+          <section class="account-history-section" id="accountHistorySection" aria-labelledby="accountHistoryTitle">
+            <div class="section-heading"><div><h2 id="accountHistoryTitle">Lịch sử số dư theo tài khoản</h2><p id="accountHistoryBalance">Chọn một tài khoản để xem biến động và số dư lũy kế.</p></div></div>
+            <label class="account-history-picker">TÀI KHOẢN<select id="accountHistoryAccount" aria-label="Chọn tài khoản xem lịch sử số dư"><option value="">Chọn tài khoản</option></select></label>
+            <div id="accountHistoryContent"></div>
+            <button class="secondary-button load-more-button" id="loadMoreAccountHistory" type="button" hidden>Tải thêm lịch sử</button>
+          </section>
           <div class="section-heading"><div><h2>Biến động số dư</h2><p>Tự động ghi khi bạn thêm giao dịch, chuyển khoản hoặc sửa số dư</p></div></div>
           <div id="movementList"></div>
           <button class="secondary-button load-more-button" id="loadMoreMovements" type="button" hidden>Tải thêm biến động</button>
@@ -207,7 +213,7 @@
       <form class="form-sheet" id="financeForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" tabindex="-1">
         <div class="handle"></div><div class="sheet-heading"><div><p class="eyebrow">CẬP NHẬT SỔ TÀI CHÍNH</p><h2 id="formTitle">Ghi giao dịch</h2></div><button type="button" data-close-form aria-label="Đóng">×</button></div>
         <div id="transactionTypeGroup" class="segment segment-3"><button type="button" class="active" data-type="expense">Chi tiêu</button><button type="button" data-type="income">Thu nhập</button><button type="button" data-type="transfer">Chuyển khoản</button></div>
-        <label><span id="amountLabelText">SỐ TIỀN</span><input id="amountInput" name="amount" inputmode="numeric" placeholder="0" required /></label>
+        <label><span id="amountLabelText">SỐ TIỀN</span><input id="amountInput" name="amount" inputmode="decimal" autocomplete="off" placeholder="0" required /></label>
         <div id="transactionFields">
           <label id="categoryLabel">DANH MỤC<select id="categoryInput"></select></label>
           <label><span id="transactionAccountLabelText">TRỪ TỪ TÀI KHOẢN</span><select id="transactionAccountSelect"></select></label>

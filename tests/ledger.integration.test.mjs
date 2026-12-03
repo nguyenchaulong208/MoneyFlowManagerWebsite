@@ -8,6 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationDir = path.join(root, 'supabase', 'migrations');
 const movementSql = fs.readFileSync(path.join(migrationDir, '20261127010000_account_movement_ledger.sql'), 'utf8');
+const balanceHistorySql = fs.readFileSync(path.join(migrationDir, '20261203000000_account_balance_history.sql'), 'utf8');
 const reportingSql = fs.readFileSync(path.join(migrationDir, '20261127000000_financial_ledger_reporting.sql'), 'utf8');
 const dashboardSql = fs.readFileSync(path.join(migrationDir, '20261127120000_finance_dashboard_and_labels.sql'), 'utf8');
 const movementFixSql = fs.readFileSync(path.join(migrationDir, '20261127130000_account_movement_leg_cast_fix.sql'), 'utf8');
@@ -524,6 +525,51 @@ test('summary handles an empty period and income-only data without client-side h
   }
 });
 
+test('per-account balance history returns chronological running balances across keyset pages', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await db.exec(extractFunction(balanceHistorySql, 'list_account_balance_history'));
+    await db.exec(`
+      alter table public.account_movements disable trigger apply_account_movement;
+      alter table public.assets disable trigger capture_asset_opening_movement;
+      insert into public.assets (id, space_id, name, kind, value, account_type_id)
+      values ('cash-1', '${SPACE_ID}', 'Cash', 'cash', 850, '${CASH_TYPE_ID}');
+    `);
+    await db.query(`
+      insert into public.account_movements
+        (id, space_id, account_kind, account_id, account_name, amount, movement_type, occurred_at, created_at)
+      values
+        ('00000000-0000-4000-8000-000000000101', '${SPACE_ID}', 'asset', 'cash-1', 'Cash', 1000, 'opening', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+        ('00000000-0000-4000-8000-000000000102', '${SPACE_ID}', 'asset', 'cash-1', 'Cash', -200, 'transaction', '2026-01-02T00:00:00Z', '2026-01-02T00:00:00Z'),
+        ('00000000-0000-4000-8000-000000000103', '${SPACE_ID}', 'asset', 'cash-1', 'Cash', 50, 'adjustment', '2026-01-03T00:00:00Z', '2026-01-03T00:00:00Z');
+    `);
+    await db.exec(`
+      alter table public.account_movements enable trigger apply_account_movement;
+      alter table public.assets enable trigger capture_asset_opening_movement;
+    `);
+
+    const firstPage = await db.query(
+      `select * from public.list_account_balance_history($1, $2, $3, null, null, null, 2)`,
+      [SPACE_ID, 'asset', 'cash-1'],
+    );
+    assert.deepEqual(
+      firstPage.rows.map(({ amount, running_balance }) => [Number(amount), Number(running_balance)]),
+      [[50, 850], [-200, 800]],
+    );
+    const last = firstPage.rows[firstPage.rows.length - 1];
+    const nextPage = await db.query(
+      `select * from public.list_account_balance_history($1, $2, $3, $4, $5, $6, 2)`,
+      [SPACE_ID, 'asset', 'cash-1', last.occurred_at, last.created_at, last.id],
+    );
+    assert.deepEqual(
+      nextPage.rows.map(({ amount, running_balance }) => [Number(amount), Number(running_balance)]),
+      [[1000, 1000]],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test('RPC diagnostic query recognizes an exact installed signature', async () => {
   const db = new PGlite();
   try {
@@ -532,7 +578,7 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
       returns integer language sql immutable as $$ select 1 $$;
     `);
     const { rows } = await db.query(rpcDiagnosticsSql);
-    assert.equal(rows.length, 6);
+    assert.equal(rows.length, 7);
     assert.deepEqual(
       rows.map(({ rpc_name, installed }) => [rpc_name, installed]),
       [
@@ -542,6 +588,7 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
         ['list_space_transactions', false],
         ['get_space_financial_summary_v2', false],
         ['list_space_liquid_assets', true],
+        ['list_account_balance_history', false],
       ],
     );
   } finally {
