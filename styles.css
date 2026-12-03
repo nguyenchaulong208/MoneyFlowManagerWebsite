@@ -131,6 +131,7 @@ h2 { color: var(--ink); }
 .transaction-row:last-child { border-bottom: 0; }
 .transaction-row .icon { display: grid; flex: 0 0 auto; place-items: center; width: 39px; height: 39px; margin-right: 12px; border: 1px solid #ecefe9; border-radius: 13px; background: #f6f7f4; color: #6d8076; font-size: 15px; }
 .transaction-row.income .icon { border-color: #e1ede5; background: var(--primary-soft); color: var(--primary); }
+.transaction-row.transfer .icon { border-color: #dbeafe; background: #eff6ff; color: #1d4ed8; }
 .transaction-main { flex: 1; min-width: 0; }
 .transaction-main b { display: block; overflow: hidden; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .transaction-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
@@ -784,6 +785,7 @@ h2 { color: var(--ink); }
 .transaction-row { min-height: 72px; border-color: var(--line); }
 .transaction-row .icon { width: 40px; height: 40px; border-color: var(--line); border-radius: 11px; background: var(--surface-soft); }
 .transaction-row.income .icon { border-color: #bbf7d0; background: var(--positive-soft); color: var(--positive); }
+.transaction-row.transfer .icon { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
 .transaction-main b { font-size: 14px; }
 .transaction-main small { color: var(--muted); font-size: 12px; }
 .transaction-amount { font-size: 14px; font-variant-numeric: tabular-nums; }

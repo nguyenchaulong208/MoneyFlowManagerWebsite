@@ -11,6 +11,7 @@ const movementSql = fs.readFileSync(path.join(migrationDir, '20261127010000_acco
 const balanceHistorySql = fs.readFileSync(path.join(migrationDir, '20261203000000_account_balance_history.sql'), 'utf8');
 const hardDeleteSql = fs.readFileSync(path.join(migrationDir, '20261204000000_hard_delete_and_adjustment_audit.sql'), 'utf8');
 const sharedHistorySql = fs.readFileSync(path.join(migrationDir, '20261205000000_shared_transaction_history.sql'), 'utf8');
+const transferHistorySql = fs.readFileSync(path.join(migrationDir, '20261206000000_transfer_transaction_history.sql'), 'utf8');
 const reportingSql = fs.readFileSync(path.join(migrationDir, '20261127000000_financial_ledger_reporting.sql'), 'utf8');
 const dashboardSql = fs.readFileSync(path.join(migrationDir, '20261127120000_finance_dashboard_and_labels.sql'), 'utf8');
 const movementFixSql = fs.readFileSync(path.join(migrationDir, '20261127130000_account_movement_leg_cast_fix.sql'), 'utf8');
@@ -149,6 +150,9 @@ async function createLedgerDatabase({ applyHardening = true } = {}) {
   ]) {
     await db.exec(extractFunction(source, name));
   }
+  await db.query(`drop function public.get_visible_transaction_summary(uuid)`);
+  await db.exec(extractFunction(transferHistorySql, 'list_visible_space_transactions'));
+  await db.exec(extractFunction(transferHistorySql, 'get_visible_transaction_summary'));
 
   await db.exec(movementFixSql);
   await db.exec(`
@@ -681,6 +685,20 @@ test('visible transaction history includes every member space and excludes inacc
         ('private-tx', '${PRIVATE_SPACE_ID}', 'expense', 100, 'Private', '2026-06-15T12:00:00Z');
     `);
     await insertTransaction(db, { id: 'personal-tx', amount: 10 });
+    await db.query(
+      `update public.transactions set date = '2026-06-15T11:00:00Z' where id = 'personal-tx'`,
+    );
+    await insertAsset(db, 'cash-transfer-source', 'Ví tiền mặt', 1000);
+    await insertAsset(db, 'cash-transfer-destination', 'Tài khoản ngân hàng', 500);
+    const { rows: transferIds } = await db.query(
+      `select public.record_account_transfer(
+        $1, 'transfer', 'asset', 'cash-transfer-source',
+        'asset', 'cash-transfer-destination', 200, 'Chuyển tiền tiết kiệm',
+        '2026-06-15T13:00:00Z'
+      ) as id`,
+      [SPACE_ID],
+    );
+    const transferId = `transfer-${transferIds[0].id}`;
 
     const collected = [];
     let beforeDate = null;
@@ -696,15 +714,27 @@ test('visible transaction history includes every member space and excludes inacc
       beforeId = rows[rows.length - 1].id;
     }
 
-    assert.deepEqual(collected.map((row) => row.id), ['personal-tx', 'family-tx']);
-    assert.deepEqual(collected.map((row) => row.source_space_id), [SPACE_ID, FAMILY_SPACE_ID]);
+    assert.deepEqual(collected.map((row) => row.id), [transferId, 'family-tx', 'personal-tx']);
+    assert.deepEqual(collected.map((row) => row.source_space_id), [SPACE_ID, FAMILY_SPACE_ID, SPACE_ID]);
+    assert.equal(collected[0].type, 'transfer');
+    assert.equal(Number(collected[0].amount), 200);
+    assert.equal(collected[0].category, 'Chuyển khoản');
+    assert.equal(collected[0].linked_asset_name, 'Ví tiền mặt');
+    assert.equal(collected[0].linked_asset_name_2, 'Tài khoản ngân hàng');
+    const { rows: transferRows } = await db.query(
+      `select * from public.list_visible_space_transactions($1, null, null, 10, 'transfer')`,
+      [SPACE_ID],
+    );
+    assert.deepEqual(transferRows.map(({ id }) => id), [transferId]);
     const { rows: summaries } = await db.query(
       `select * from public.get_visible_transaction_summary($1)`,
       [SPACE_ID],
     );
-    assert.equal(Number(summaries[0].transaction_count), 2);
+    assert.equal(Number(summaries[0].transaction_count), 3);
     assert.equal(Number(summaries[0].expense_count), 2);
     assert.equal(Number(summaries[0].total_expense), 30);
+    assert.equal(Number(summaries[0].transfer_count), 1);
+    assert.equal(Number(summaries[0].total_transfers), 200);
     await assert.rejects(
       db.query(`select * from public.list_visible_space_transactions($1, null, null, 10, null)`, [PRIVATE_SPACE_ID]),
       /Space membership required/,
