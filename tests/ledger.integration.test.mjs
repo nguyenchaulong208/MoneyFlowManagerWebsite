@@ -8,6 +8,10 @@ import { PGlite } from '@electric-sql/pglite';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationDir = path.join(root, 'supabase', 'migrations');
 const movementSql = fs.readFileSync(path.join(migrationDir, '20261127010000_account_movement_ledger.sql'), 'utf8');
+const balanceHistorySql = fs.readFileSync(path.join(migrationDir, '20261203000000_account_balance_history.sql'), 'utf8');
+const hardDeleteSql = fs.readFileSync(path.join(migrationDir, '20261204000000_hard_delete_and_adjustment_audit.sql'), 'utf8');
+const sharedHistorySql = fs.readFileSync(path.join(migrationDir, '20261205000000_shared_transaction_history.sql'), 'utf8');
+const transferHistorySql = fs.readFileSync(path.join(migrationDir, '20261206000000_transfer_transaction_history.sql'), 'utf8');
 const reportingSql = fs.readFileSync(path.join(migrationDir, '20261127000000_financial_ledger_reporting.sql'), 'utf8');
 const dashboardSql = fs.readFileSync(path.join(migrationDir, '20261127120000_finance_dashboard_and_labels.sql'), 'utf8');
 const movementFixSql = fs.readFileSync(path.join(migrationDir, '20261127130000_account_movement_leg_cast_fix.sql'), 'utf8');
@@ -20,6 +24,8 @@ const rpcDiagnosticsSql = fs.readFileSync(
 
 const SPACE_ID = '00000000-0000-4000-8000-000000000001';
 const USER_ID = '00000000-0000-4000-8000-000000000002';
+const FAMILY_SPACE_ID = '00000000-0000-4000-8000-000000000003';
+const PRIVATE_SPACE_ID = '00000000-0000-4000-8000-000000000004';
 const CASH_TYPE_ID = '00000000-0000-4000-8000-000000000011';
 const INVESTMENT_TYPE_ID = '00000000-0000-4000-8000-000000000012';
 const LOAN_TYPE_ID = '00000000-0000-4000-8000-000000000013';
@@ -42,22 +48,28 @@ function extractTable(source, name) {
   return definition[0];
 }
 
-async function createLedgerDatabase() {
+async function createLedgerDatabase({ applyHardening = true } = {}) {
   const db = new PGlite();
   await db.exec(`
     create schema auth;
+    create table auth.users (id uuid primary key);
     create role anon;
     create role authenticated;
     create function auth.uid() returns uuid language sql stable
       as $$ select '${USER_ID}'::uuid $$;
-    create function public.is_space_member(p_space_id uuid) returns boolean
-      language sql stable as $$ select p_space_id is not null $$;
-
     create table public.spaces (
       id uuid primary key,
       kind text not null default 'personal'
     );
+    create table public.space_members (
+      space_id uuid not null,
+      user_id uuid not null,
+      primary key (space_id, user_id)
+    );
     insert into public.spaces (id) values ('${SPACE_ID}');
+    insert into auth.users (id) values ('${USER_ID}');
+    create function public.is_space_member(p_space_id uuid) returns boolean
+      language sql stable as $$ select p_space_id is not null $$;
   `);
   await db.exec(extractTable(movementSql, 'space_finance_types'));
   await db.exec(extractTable(movementSql, 'account_movements'));
@@ -99,6 +111,11 @@ async function createLedgerDatabase() {
       balance_movement_type text,
       balance_movement_type_2 text
     );
+    alter table public.transactions
+      add column payment_method text not null default 'cash',
+      add column expense_target text not null default 'none',
+      add column target_debt_id text,
+      add column target_asset_id text;
     create table public.transaction_categories (
       id uuid primary key,
       space_id uuid not null,
@@ -119,9 +136,13 @@ async function createLedgerDatabase() {
     [movementSql, 'capture_liability_opening_movement'],
     [movementSql, 'append_transaction_account_movement'],
     [movementSql, 'apply_transaction_balance_effect'],
+    [movementSql, 'prevent_direct_account_balance_update'],
     [movementSql, 'record_account_transfer'],
     [movementSql, 'record_account_movement'],
+    [movementSql, 'list_space_balance_movements'],
     [reportingSql, 'list_space_transactions'],
+    [sharedHistorySql, 'list_visible_space_transactions'],
+    [sharedHistorySql, 'get_visible_transaction_summary'],
     [movementSql, 'get_space_financial_summary'],
     [dashboardSql, 'get_space_financial_summary_v2'],
     [removalSql, 'remove_transaction_category'],
@@ -129,6 +150,9 @@ async function createLedgerDatabase() {
   ]) {
     await db.exec(extractFunction(source, name));
   }
+  await db.query(`drop function public.get_visible_transaction_summary(uuid)`);
+  await db.exec(extractFunction(transferHistorySql, 'list_visible_space_transactions'));
+  await db.exec(extractFunction(transferHistorySql, 'get_visible_transaction_summary'));
 
   await db.exec(movementFixSql);
   await db.exec(`
@@ -140,7 +164,12 @@ async function createLedgerDatabase() {
       for each row execute function public.capture_liability_opening_movement();
     create trigger apply_transaction_balance_effect after insert or update or delete on public.transactions
       for each row execute function public.apply_transaction_balance_effect();
+    create trigger prevent_asset_balance_update before update of value on public.assets
+      for each row execute function public.prevent_direct_account_balance_update();
+    create trigger prevent_debt_balance_update before update of amount on public.debts
+      for each row execute function public.prevent_direct_account_balance_update();
   `);
+  if (applyHardening) await db.exec(hardDeleteSql);
   return db;
 }
 
@@ -195,7 +224,7 @@ async function financialSummary(db) {
   return rows[0].summary;
 }
 
-test('real ledger triggers reverse linked transaction edits and deletes; unlinked rows do nothing', async () => {
+test('real ledger triggers reverse edits and purge deleted transaction movements; unlinked rows do nothing', async () => {
   const db = await createLedgerDatabase();
   try {
     await insertAsset(db, 'cash-1', 'Cash', 1000);
@@ -235,7 +264,137 @@ test('real ledger triggers reverse linked transaction edits and deletes; unlinke
     ({ rows } = await db.query(
       `select count(*)::int as count from public.account_movements where source_transaction_id = 'linked'`,
     ));
-    assert.equal(rows[0].count, 4);
+    assert.equal(rows[0].count, 0);
+  } finally {
+    await db.close();
+  }
+});
+
+test('manual balance edits are audited outside the movement ledger', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await insertAsset(db, 'cash-1', 'Cash', 1000);
+    await db.query(`update public.assets set value = 1250 where id = 'cash-1'`);
+
+    const { rows: auditRows } = await db.query(
+      `select balance_delta, old_balance, new_balance
+       from public.account_balance_adjustment_logs
+       where account_id = 'cash-1'`,
+    );
+    assert.deepEqual(
+      auditRows.map(({ balance_delta, old_balance, new_balance }) => [
+        Number(balance_delta), Number(old_balance), Number(new_balance),
+      ]),
+      [[250, 1000, 1250]],
+    );
+    const { rows: movementRows } = await db.query(
+      `select count(*)::int as count from public.account_movements
+       where account_id = 'cash-1' and movement_type = 'adjustment'`,
+    );
+    assert.equal(movementRows[0].count, 0);
+
+    const { rows: permissions } = await db.query(
+      `select has_function_privilege(
+         'authenticated',
+         'public.record_account_movement(uuid,text,text,bigint,text,text,timestamptz)',
+         'execute'
+       ) as can_execute`,
+    );
+    assert.equal(permissions[0].can_execute, false);
+    await assert.rejects(
+      db.query(
+        `insert into public.account_movements
+         (space_id, account_kind, account_id, account_name, amount, movement_type)
+         values ($1, 'asset', 'cash-1', 'Cash', 250, 'adjustment')`,
+        [SPACE_ID],
+      ),
+      /Balance adjustments must be written to account_balance_adjustment_logs/,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('hardening migration archives old adjustments and removes deleted transaction rows', async () => {
+  const db = await createLedgerDatabase({ applyHardening: false });
+  try {
+    await insertAsset(db, 'cash-1', 'Cash', 1000);
+    await db.query(
+      `update public.account_movements
+       set occurred_at = '2026-01-01T00:00:00Z', created_at = '2026-01-01T00:00:00Z'
+       where account_id = 'cash-1' and movement_type = 'opening'`,
+    );
+    await db.query(`update public.assets set value = 1250 where id = 'cash-1'`);
+    await db.query(
+      `insert into public.transactions (
+        id, space_id, type, amount, category, note, date, linked_asset_id, balance_effect
+      ) values ('deleted-before-migration', $1, 'expense', 100, 'Test', '', '2099-01-02', 'cash-1', 'decrease')`,
+      [SPACE_ID],
+    );
+    await db.query(`delete from public.transactions where id = 'deleted-before-migration'`);
+    await db.exec(hardDeleteSql);
+
+    const { rows: auditRows } = await db.query(
+      `select balance_delta, old_balance, new_balance
+       from public.account_balance_adjustment_logs where account_id = 'cash-1'`,
+    );
+    assert.deepEqual(
+      auditRows.map(({ balance_delta, old_balance, new_balance }) => [
+        Number(balance_delta), Number(old_balance), Number(new_balance),
+      ]),
+      [[250, 1000, 1250]],
+    );
+    const { rows: movementRows } = await db.query(
+      `select count(*)::int as count from public.account_movements
+       where movement_type = 'adjustment' or source_transaction_id = 'deleted-before-migration'`,
+    );
+    assert.equal(movementRows[0].count, 0);
+    assert.equal(await accountBalance(db, 'assets', 'value', 'cash-1'), 1250);
+  } finally {
+    await db.close();
+  }
+});
+
+test('account deletion removes its history and rolls back direct transfer counterpart', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await insertAsset(db, 'cash-1', 'Cash', 1000);
+    await insertAsset(db, 'fund-1', 'Fund', 500, INVESTMENT_TYPE_ID);
+    await db.query(
+      `select public.record_account_transfer($1, 'transfer', 'asset', 'cash-1',
+       'asset', 'fund-1', 200, 'Test transfer', now())`,
+      [SPACE_ID],
+    );
+    assert.equal(await accountBalance(db, 'assets', 'value', 'cash-1'), 800);
+    assert.equal(await accountBalance(db, 'assets', 'value', 'fund-1'), 700);
+    await insertTransaction(db, {
+      id: 'keep-cashflow', amount: 25, linkedAssetId: 'cash-1', balanceEffect: 'decrease',
+    });
+
+    const { rows } = await db.query(
+      `select public.remove_space_account($1, 'asset', 'cash-1') as result`,
+      [SPACE_ID],
+    );
+    assert.equal(rows[0].result, 'deleted');
+
+    const { rows: accountRows } = await db.query(
+      `select count(*)::int as count from public.assets where id = 'cash-1'`,
+    );
+    assert.equal(accountRows[0].count, 0);
+    const { rows: historyRows } = await db.query(
+      `select count(*)::int as count from public.account_movements where account_id = 'cash-1'`,
+    );
+    assert.equal(historyRows[0].count, 0);
+    const { rows: transactionRows } = await db.query(
+      `select linked_asset_id from public.transactions where id = 'keep-cashflow'`,
+    );
+    assert.equal(transactionRows[0].linked_asset_id, null);
+    assert.equal(await accountBalance(db, 'assets', 'value', 'fund-1'), 500);
+    const { rows: transferRows } = await db.query(
+      `select count(*)::int as count from public.account_movements
+       where transfer_id is not null`,
+    );
+    assert.equal(transferRows[0].count, 0);
   } finally {
     await db.close();
   }
@@ -503,6 +662,88 @@ test('keyset transaction pages neither skip nor repeat rows sharing the same tim
   }
 });
 
+test('visible transaction history includes every member space and excludes inaccessible spaces', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await db.exec(`
+      insert into public.spaces (id, kind)
+      values ('${FAMILY_SPACE_ID}', 'family'), ('${PRIVATE_SPACE_ID}', 'family');
+      insert into public.space_members (space_id, user_id)
+      values ('${FAMILY_SPACE_ID}', '${USER_ID}');
+      insert into public.space_members (space_id, user_id)
+      values ('${SPACE_ID}', '${USER_ID}');
+      create or replace function public.is_space_member(p_space_id uuid) returns boolean
+        language sql stable as $$
+          select exists (
+            select 1 from public.space_members
+            where space_id = p_space_id and user_id = auth.uid()
+          )
+        $$;
+      insert into public.transactions (id, space_id, type, amount, category, date)
+      values
+        ('family-tx', '${FAMILY_SPACE_ID}', 'expense', 20, 'Family', '2026-06-15T12:00:00Z'),
+        ('private-tx', '${PRIVATE_SPACE_ID}', 'expense', 100, 'Private', '2026-06-15T12:00:00Z');
+    `);
+    await insertTransaction(db, { id: 'personal-tx', amount: 10 });
+    await db.query(
+      `update public.transactions set date = '2026-06-15T11:00:00Z' where id = 'personal-tx'`,
+    );
+    await insertAsset(db, 'cash-transfer-source', 'Ví tiền mặt', 1000);
+    await insertAsset(db, 'cash-transfer-destination', 'Tài khoản ngân hàng', 500);
+    const { rows: transferIds } = await db.query(
+      `select public.record_account_transfer(
+        $1, 'transfer', 'asset', 'cash-transfer-source',
+        'asset', 'cash-transfer-destination', 200, 'Chuyển tiền tiết kiệm',
+        '2026-06-15T13:00:00Z'
+      ) as id`,
+      [SPACE_ID],
+    );
+    const transferId = `transfer-${transferIds[0].id}`;
+
+    const collected = [];
+    let beforeDate = null;
+    let beforeId = null;
+    while (true) {
+      const { rows } = await db.query(
+        `select * from public.list_visible_space_transactions($1, $2, $3, 1, null)`,
+        [SPACE_ID, beforeDate, beforeId],
+      );
+      collected.push(...rows);
+      if (!rows.length) break;
+      beforeDate = rows[rows.length - 1].date;
+      beforeId = rows[rows.length - 1].id;
+    }
+
+    assert.deepEqual(collected.map((row) => row.id), [transferId, 'family-tx', 'personal-tx']);
+    assert.deepEqual(collected.map((row) => row.source_space_id), [SPACE_ID, FAMILY_SPACE_ID, SPACE_ID]);
+    assert.equal(collected[0].type, 'transfer');
+    assert.equal(Number(collected[0].amount), 200);
+    assert.equal(collected[0].category, 'Chuyển khoản');
+    assert.equal(collected[0].linked_asset_name, 'Ví tiền mặt');
+    assert.equal(collected[0].linked_asset_name_2, 'Tài khoản ngân hàng');
+    const { rows: transferRows } = await db.query(
+      `select * from public.list_visible_space_transactions($1, null, null, 10, 'transfer')`,
+      [SPACE_ID],
+    );
+    assert.deepEqual(transferRows.map(({ id }) => id), [transferId]);
+    const { rows: summaries } = await db.query(
+      `select * from public.get_visible_transaction_summary($1)`,
+      [SPACE_ID],
+    );
+    assert.equal(Number(summaries[0].transaction_count), 3);
+    assert.equal(Number(summaries[0].expense_count), 2);
+    assert.equal(Number(summaries[0].total_expense), 30);
+    assert.equal(Number(summaries[0].transfer_count), 1);
+    assert.equal(Number(summaries[0].total_transfers), 200);
+    await assert.rejects(
+      db.query(`select * from public.list_visible_space_transactions($1, null, null, 10, null)`, [PRIVATE_SPACE_ID]),
+      /Space membership required/,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test('summary handles an empty period and income-only data without client-side history', async () => {
   const db = await createLedgerDatabase();
   try {
@@ -524,6 +765,60 @@ test('summary handles an empty period and income-only data without client-side h
   }
 });
 
+test('per-account balance history returns chronological running balances across keyset pages', async () => {
+  const db = await createLedgerDatabase();
+  try {
+    await db.exec(extractFunction(hardDeleteSql, 'list_account_balance_history'));
+    await db.exec(`
+      alter table public.account_movements disable trigger apply_account_movement;
+      alter table public.assets disable trigger capture_asset_opening_movement;
+      insert into public.assets (id, space_id, name, kind, value, account_type_id)
+      values ('cash-1', '${SPACE_ID}', 'Cash', 'cash', 850, '${CASH_TYPE_ID}');
+    `);
+    await db.query(`
+      insert into public.account_movements
+        (id, space_id, account_kind, account_id, account_name, amount, movement_type, occurred_at, created_at)
+      values
+        ('00000000-0000-4000-8000-000000000101', '${SPACE_ID}', 'asset', 'cash-1', 'Cash', 1000, 'opening', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+        ('00000000-0000-4000-8000-000000000102', '${SPACE_ID}', 'asset', 'cash-1', 'Cash', -200, 'transaction', '2026-01-02T00:00:00Z', '2026-01-02T00:00:00Z');
+    `);
+    await db.query(
+      `insert into public.account_balance_adjustment_logs (
+        id, space_id, account_kind, account_id, account_name, balance_delta,
+        old_balance, new_balance, occurred_at, created_at
+      ) values (
+        '00000000-0000-4000-8000-000000000103', $1, 'asset', 'cash-1', 'Cash', 50,
+        800, 850, '2026-01-01T12:00:00Z', '2026-01-01T12:00:00Z'
+      )`,
+      [SPACE_ID],
+    );
+    await db.exec(`
+      alter table public.account_movements enable trigger apply_account_movement;
+      alter table public.assets enable trigger capture_asset_opening_movement;
+    `);
+
+    const firstPage = await db.query(
+      `select * from public.list_account_balance_history($1, $2, $3, null, null, null, 1)`,
+      [SPACE_ID, 'asset', 'cash-1'],
+    );
+    assert.deepEqual(
+      firstPage.rows.map(({ amount, running_balance }) => [Number(amount), Number(running_balance)]),
+      [[-200, 850]],
+    );
+    const last = firstPage.rows[firstPage.rows.length - 1];
+    const nextPage = await db.query(
+      `select * from public.list_account_balance_history($1, $2, $3, $4, $5, $6, 1)`,
+      [SPACE_ID, 'asset', 'cash-1', last.occurred_at, last.created_at, last.id],
+    );
+    assert.deepEqual(
+      nextPage.rows.map(({ amount, running_balance }) => [Number(amount), Number(running_balance)]),
+      [[1000, 1000]],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test('RPC diagnostic query recognizes an exact installed signature', async () => {
   const db = new PGlite();
   try {
@@ -532,7 +827,7 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
       returns integer language sql immutable as $$ select 1 $$;
     `);
     const { rows } = await db.query(rpcDiagnosticsSql);
-    assert.equal(rows.length, 6);
+    assert.equal(rows.length, 10);
     assert.deepEqual(
       rows.map(({ rpc_name, installed }) => [rpc_name, installed]),
       [
@@ -542,6 +837,10 @@ test('RPC diagnostic query recognizes an exact installed signature', async () =>
         ['list_space_transactions', false],
         ['get_space_financial_summary_v2', false],
         ['list_space_liquid_assets', true],
+        ['list_account_balance_history', false],
+        ['remove_space_account', false],
+        ['get_visible_transaction_summary', false],
+        ['list_visible_space_transactions', false],
       ],
     );
   } finally {

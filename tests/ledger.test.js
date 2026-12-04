@@ -7,6 +7,10 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const migration = read('supabase/migrations/20261127000000_financial_ledger_reporting.sql');
 const movementMigration = read('supabase/migrations/20261127010000_account_movement_ledger.sql');
+const balanceHistoryMigration = read('supabase/migrations/20261203000000_account_balance_history.sql');
+const hardDeleteMigration = read('supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql');
+const sharedHistoryMigration = read('supabase/migrations/20261205000000_shared_transaction_history.sql');
+const transferHistoryMigration = read('supabase/migrations/20261206000000_transfer_transaction_history.sql');
 const completionMigration = read('supabase/migrations/20261127120000_finance_dashboard_and_labels.sql');
 const removalMigration = read('supabase/migrations/20261130100000_safe_category_type_removal.sql');
 const parityCheck = read('supabase/verification/ledger-parity.sql');
@@ -86,10 +90,39 @@ test('transaction RPC uses a space-scoped composite keyset cursor and server-sid
   assert.match(migration, /create index if not exists transactions_space_type_date_id_idx/i);
   assert.match(migration, /public\.get_space_financial_summary/i);
   assert.match(migration, /month_categories/i);
-  assert.match(app, /rpcWithName\('list_space_transactions'/);
+  assert.match(app, /rpcWithName\(rpcName/);
   assert.match(app, /rpcWithName\('get_space_financial_summary_v2'/);
   assert.match(app, /data\.transactions\.push\(\.\.\.page\.transactions\)/);
   assert.match(html, /id="loadMoreTransactions"/);
+});
+
+test('shared transaction history is membership-scoped, paginated, and labeled by source space', () => {
+  assert.match(sharedHistoryMigration, /create or replace function public\.list_visible_space_transactions/i);
+  assert.match(sharedHistoryMigration, /security invoker/i);
+  assert.match(sharedHistoryMigration, /not public\.is_space_member\(p_space_id\)/i);
+  assert.match(sharedHistoryMigration, /join public\.space_members as member on member\.space_id = tx\.space_id and member\.user_id = auth\.uid\(\)/i);
+  assert.match(sharedHistoryMigration, /source_space_id uuid/i);
+  assert.match(sharedHistoryMigration, /\(tx\.date, tx\.id\) < \(p_before_date, p_before_id\)/i);
+  assert.match(sharedHistoryMigration, /order by tx\.date desc, tx\.id desc/i);
+  assert.match(sharedHistoryMigration, /create or replace function public\.get_visible_transaction_summary/i);
+  assert.match(sharedHistoryMigration, /grant execute on function public\.list_visible_space_transactions[\s\S]*?to authenticated/i);
+  assert.match(app, /fetchVisibleTransactionPage\(activeSpace\.id, data\.transactionCursor, filter\)/);
+  assert.match(app, /sourceSpaceId: item\.source_space_id \|\| item\.space_id/);
+  assert.match(app, /sourceLabel \? ` · \$\{escapeHtml\(sourceLabel\)\}`/);
+  assert.match(app, /deletable && isCurrentSpace/);
+});
+
+test('transfer records appear once in history without entering income or expense totals', () => {
+  assert.match(transferHistoryMigration, /item\.movement_type = 'transfer'[\s\S]*?item\.transfer_id is not null/i);
+  assert.match(transferHistoryMigration, /having count\(\*\) = 2[\s\S]*?sum\(item\.amount\) = 0/i);
+  assert.match(transferHistoryMigration, /'transfer-' \|\| transfer\.transfer_id::text/i);
+  assert.match(transferHistoryMigration, /'income', 'expense', 'transfer'/i);
+  assert.match(transferHistoryMigration, /drop function public\.get_visible_transaction_summary\(uuid\)/i);
+  assert.match(transferHistoryMigration, /total_transfers bigint/i);
+  assert.match(app, /filter === 'transfer' \? summary\.transfer_count/);
+  assert.match(app, /filter === 'transfer' \? summary\.total_transfers/);
+  assert.match(app, /!isTransfer && deletable && isCurrentSpace/);
+  assert.match(html, /data-filter="transfer">Chuyển khoản/);
 });
 
 test('categories and account types are removed only when unused and otherwise archived', () => {
@@ -113,7 +146,7 @@ test('restore subtracts linked effects before replaying them', () => {
   assert.match(app, /transactions:await fetchAllTransactions\(activeSpace\.id\)/);
 });
 
-test('durable movements are space-scoped, append-only, and reverse transaction effects', () => {
+test('durable movements are space-scoped and preserve transaction edit reversals', () => {
   assert.match(movementMigration, /create table if not exists public\.account_movements/i);
   assert.match(movementMigration, /enable row level security/i);
   assert.match(movementMigration, /Members can view account movements/i);
@@ -122,6 +155,22 @@ test('durable movements are space-scoped, append-only, and reverse transaction e
   assert.match(movementMigration, /transaction_reversal', old\.id, 1/i);
   assert.match(movementMigration, /transaction_reversal', old\.id, 2/i);
   assert.match(movementMigration, /apply_account_movement/i);
+});
+
+test('deleted transactions and accounts purge their balance history while manual edits use a separate audit log', () => {
+  assert.match(hardDeleteMigration, /create or replace function public\.purge_deleted_transaction_movements/i);
+  assert.match(hardDeleteMigration, /before delete on public\.transactions/i);
+  assert.match(hardDeleteMigration, /delete from public\.account_movements where source_transaction_id = old\.id/i);
+  assert.match(hardDeleteMigration, /create table if not exists public\.account_balance_adjustment_logs/i);
+  assert.match(hardDeleteMigration, /insert into public\.account_balance_adjustment_logs/i);
+  assert.match(hardDeleteMigration, /create or replace function public\.remove_space_account/i);
+  assert.match(hardDeleteMigration, /drop function if exists public\.list_space_balance_movements\(uuid, timestamptz, uuid, integer\)/i);
+  assert.match(hardDeleteMigration, /delete from public\.account_movements\s+where account_kind = p_account_kind and account_id = p_account_id/i);
+  assert.match(hardDeleteMigration, /reject_account_adjustment_movement/i);
+  assert.match(hardDeleteMigration, /revoke all on function public\.record_account_movement/i);
+  assert.match(app, /movements: \(parsed\.movements \|\| \[\]\)\.filter\(\(movement\) => movement\.movement_type !== 'adjustment'\)/);
+  assert.match(app, /Xóa vĩnh viễn giao dịch này và các biến động số dư liên quan/);
+  assert.match(app, /Xóa vĩnh viễn \$\{label\}/);
 });
 
 test('opening movement backfills provide every target column in order', () => {
@@ -162,15 +211,22 @@ test('account and movement history reads are bounded and keyset-paginated', () =
   assert.match(movementMigration, /public\.list_space_balance_movements/i);
   assert.match(movementMigration, /\(item\.created_at, item\.id\) < \(p_before_created_at, p_before_id\)/i);
   assert.match(movementMigration, /limit p_limit/i);
+  assert.match(balanceHistoryMigration, /public\.list_account_balance_history/i);
+  assert.match(balanceHistoryMigration, /public\.is_space_member\(p_space_id\)/i);
+  assert.match(balanceHistoryMigration, /sum\(item\.amount\) over[\s\S]*order by item\.occurred_at, item\.created_at, item\.id/i);
+  assert.match(balanceHistoryMigration, /\(history\.occurred_at, history\.created_at, history\.id\)\s*<\s*\(/i);
   assert.match(movementMigration, /search requires at least two characters/i);
   assert.match(movementMigration, /p_limit not between 1 and 25/i);
   assert.doesNotMatch(app, /from\('assets'\)\.select/);
   assert.doesNotMatch(app, /from\('debts'\)\.select/);
   assert.match(app, /fetchAllAccounts\(activeSpace\.id, 'asset', true\)/);
   assert.match(app, /fetchAllMovements\(activeSpace\.id\)/);
-  assert.match(html, /id="loadMoreAssets"/);
-  assert.match(html, /id="loadMoreDebts"/);
-  assert.match(html, /id="loadMoreMovements"/);
+  assert.match(html, /id="accountListDialog"/);
+  assert.match(html, /id="loadMoreAccountList"/);
+  assert.doesNotMatch(html, /id="loadMoreMovements"/);
+  assert.match(html, /id="accountHistoryAccount"/);
+  assert.match(html, /id="loadMoreAccountHistory"/);
+  assert.doesNotMatch(app.slice(app.indexOf('async function loadSpaceData'), app.indexOf('function transactionPayload')), /fetchMovementPage/);
 });
 
 test('restore preserves archived accounts and imported movement history without replaying it', () => {
@@ -201,7 +257,7 @@ test('overview keeps one net-worth focus and one current balance breakdown', () 
   assert.match(app, /escapeHtml\(item\.type\)/);
   assert.doesNotMatch(app, /sumTypes\(assetRows|sumTypes\(liabilityRows/);
   assert.match(app, /rpcWithName\('list_space_liquid_assets'/);
-  assert.match(app, /fetchTransactionPage\(spaceId, null, 'all', 4\)/);
+  assert.match(app, /fetchVisibleTransactionPage\(spaceId, null, 'all', 4\)/);
   assert.match(app, /data\.summary\.liquid_assets_value/);
   assert.match(completionMigration, /public\.is_space_member\(p_space_id\)/);
   assert.match(completionMigration, /finance_type\.is_liquid/);
@@ -232,10 +288,15 @@ test('mobile layout keeps wealth breakdowns and account actions within narrow sc
   assert.match(styles, /@media \(max-width: 680px\)[\s\S]*?\.balance-mix-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?\.health-signal-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(styles, /\.analysis-health-main > strong \{[^}]*font-variant-numeric: tabular-nums/);
+  assert.match(styles, /\.account-history-table td::before \{[^}]*content: attr\(data-label\)/);
+  assert.match(styles, /\.account-list-dialog-body \{[^}]*overflow-y: auto/);
 });
 
 test('analysis keeps period comparison, cash-flow detail, and non-duplicated metrics', () => {
-  assert.match(html, /id="analysisPeriodDescription"/);
+  assert.match(html, /id="analysisPeriodInput" type="month"/);
+  assert.match(app, /input\.value = `\$\{now\.getFullYear\(\)\}-\$\{String\(now\.getMonth\(\) \+ 1\)\.padStart\(2, '0'\)\}`/);
+  assert.match(app, /#analysisPeriodInput'\)\.addEventListener\('change'/);
+  assert.doesNotMatch(html, /id="analysisPeriodDescription"/);
   assert.match(html, /id="comparisonChart"/);
   assert.match(html, /id="comparisonHeading">Thu, chi và dòng tiền/);
   assert.doesNotMatch(html, /id="analysisIncome"|id="analysisExpense"|id="analysisNet"|id="incomeBar"|id="expenseBar"/);
@@ -258,10 +319,30 @@ test('analysis keeps period comparison, cash-flow detail, and non-duplicated met
   assert.match(html, /id="monthNet"/);
   assert.match(app, /monthNet'\)\.textContent/);
   assert.match(completionMigration, /'month_net_cash_flow', period_income - period_expense/);
-  assert.match(html, /Chi tiêu ÷ thu nhập trong kỳ/);
-  assert.match(html, /Dòng tiền ròng ÷ thu nhập trong kỳ/);
+  assert.match(html, />CHI \/ THU</);
+  assert.match(html, />DÒNG TIỀN THÁNG</);
   assert.match(completionMigration, /period_expense \/ nullif\(period_income, 0\)/);
   assert.match(completionMigration, /\(period_income - period_expense\) \/ nullif\(period_income, 0\)/);
+});
+
+test('analysis month picker has a styled, responsive control', () => {
+  assert.match(styles, /\.analysis-period-picker \{ display: grid; flex: 0 0 196px;/);
+  assert.match(styles, /\.analysis-period-picker input\[type="month"\] \{[^}]*min-height: 46px;[^}]*border-radius: 11px/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*?\.analysis-period-picker \{ flex-basis: 196px; margin-left: auto;/);
+  assert.match(styles, /@media \(max-width: 380px\) \{[\s\S]*?\.analysis-page-heading \{ align-items: stretch; flex-direction: column;/);
+});
+
+test('account balance history stays inside a bounded scroll area', () => {
+  assert.match(styles, /\.account-history-table-wrap \{[^}]*max-height: min\(62vh, 560px\);[^}]*overflow: auto/);
+  assert.match(styles, /@media \(min-width: 681px\) \{\s*\.account-history-table thead th \{ position: sticky;/);
+  assert.match(styles, /\.account-history-table-wrap \{ max-height: min\(58dvh, 520px\); \}/);
+  assert.match(html, /id="loadMoreAccountHistory"/);
+});
+
+test('desktop account list rows wrap actions without collapsing account labels', () => {
+  assert.match(styles, /\.account-row \{ gap: 12px; flex-wrap: wrap; \}/);
+  assert.match(styles, /\.account-row \.row-actions \{ flex: 0 0 100%;/);
+  assert.match(styles, /\.account-list-dialog-body \{[^}]*min-width: 0;[^}]*overflow-x: hidden;[^}]*overflow-y: auto/);
 });
 
 test('comparison chart plots real paired month aggregates and handles signed net cash flow', () => {
@@ -336,6 +417,7 @@ test('category and finance type labels can be renamed without rewriting transact
 
 test('migration parity check detects balance drift and missing linked transaction legs', () => {
   assert.match(parityCheck, /sum\(amount\) as ledger_balance/i);
+  assert.match(parityCheck, /account_balance_adjustment_logs/i);
   assert.match(parityCheck, /stored_balance is distinct from/i);
   assert.match(parityCheck, /transaction_leg = linked_legs\.transaction_leg/i);
   assert.match(completionMigration, /get_space_financial_summary_v2/i);

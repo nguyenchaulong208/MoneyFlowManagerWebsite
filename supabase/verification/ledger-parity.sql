@@ -9,7 +9,13 @@ with account_balances as (
 ),
 movement_balances as (
   select space_id, account_kind, account_id, sum(amount) as ledger_balance
-  from public.account_movements
+  from (
+    select space_id, account_kind, account_id, amount
+    from public.account_movements
+    union all
+    select space_id, account_kind, account_id, balance_delta as amount
+    from public.account_balance_adjustment_logs
+  ) as balance_events
   group by space_id, account_kind, account_id
 )
 select accounts.space_id, accounts.account_kind, accounts.account_id,
