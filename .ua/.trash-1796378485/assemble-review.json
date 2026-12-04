@@ -1,0 +1,17 @@
+{
+  "fixedSectionOk": true,
+  "nodesRecovered": 0,
+  "edgesRestored": 1,
+  "crossBatchEdgesAdded": 0,
+  "typesRemapped": 0,
+  "complexityRemapped": 0,
+  "notes": [
+    "Fixed section reconciles exactly: 197 batch node occurrences (24+7+83+69+14) minus 114 unique IDs = 83 duplicates, all from batch-3.json overlapping batch-3-part-1/2; 110 unique edge keys, 109 present before this review.",
+    "The reported 9 dropped tested_by edges are 16 occurrences minus 7 retained: 8 are duplicate copies of keys that also exist in batch-3.json, and the 9th (config:supabase/config.toml -> file:tests/sharing.test.js) was a genuine loss. Restored it; all 8 tested_by keys from batch-3.json now appear, graph has 110 edges.",
+    "The restored edge is backed by the test source, not speculation: tests/sharing.test.js reads supabase/config.toml and asserts [functions.send-invite] verify_jwt = true, matching config.toml's JWT-verification purpose. Both endpoints already existed, so no node defaults were needed.",
+    "No import map is available, so Step 3 (cross-batch import edges) was not applicable and no edges were added from that step.",
+    "No unknown node types, unknown complexity values, nodes without IDs, or duplicate node IDs in the merged graph; all 37 scanned files are covered exactly once by file-level nodes.",
+    "All 114 IDs already followed the <type-prefix>:<filePath>[:<name>] convention with 0 mismatches, and every edge source/target resolves (0 dangling after the restore).",
+    "Remaining concern: the merge report conflates duplicate edge occurrences with dropped edges when counting tested_by (9 reported vs 1 actually lost); a unique-key count in the merge script would avoid that discrepancy. No other data-quality issues found."
+  ]
+}

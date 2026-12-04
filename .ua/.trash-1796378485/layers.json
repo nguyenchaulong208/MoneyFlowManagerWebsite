@@ -1,0 +1,178 @@
+[
+ {
+  "id": "layer:data",
+  "name": "Data Layer",
+  "description": "Supabase schema, versioned migrations, verification SQL and the PL/pgSQL transfer-reversal helper that define and maintain the ledger, account, category and invitation data model.",
+  "nodeIds": [
+   "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_balance_adjustment_logs",
+   "table:supabase/schema.sql:assets",
+   "table:supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql:transactions",
+   "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:transactions",
+   "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:account_movements",
+   "table:supabase/migrations/20261130120000_remove_space_account.sql:assets",
+   "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:transactions",
+   "table:supabase/schema.sql:space_members",
+   "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:space_finance_types",
+   "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transactions",
+   "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+   "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:transaction_categories",
+   "table:supabase/migrations/20261127140000_fix_comparison_search_path.sql:transactions",
+   "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+   "table:supabase/schema.sql:transactions",
+   "table:supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql:account_movements",
+   "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transaction_categories",
+   "file:supabase/schema.sql",
+   "table:supabase/migrations/20261205000000_shared_transaction_history.sql:transactions",
+   "file:src/functions/delete-transfer-transaction.sql",
+   "table:supabase/schema.sql:space_invites",
+   "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+   "table:supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql:transactions",
+   "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+   "file:supabase/verification/rpc-diagnostics.sql",
+   "table:supabase/migrations/20261127150000_add_payment_method_to_transactions.sql:transactions",
+   "table:supabase/migrations/20261130120000_remove_space_account.sql:debts",
+   "file:supabase/verification/ledger-parity.sql",
+   "table:supabase/migrations/20261127010000_account_movement_ledger.sql:space_finance_types",
+   "table:supabase/schema.sql:spaces",
+   "table:supabase/migrations/20261127010000_account_movement_ledger.sql:debts",
+   "table:supabase/schema.sql:debts",
+   "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+   "table:supabase/migrations/20261127010000_account_movement_ledger.sql:assets"
+  ],
+  "containerLabels": [
+   {
+    "name": "Ledger schema base",
+    "nodeIds": [
+     "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+     "table:supabase/migrations/20261127010000_account_movement_ledger.sql:space_finance_types",
+     "table:supabase/migrations/20261127010000_account_movement_ledger.sql:debts",
+     "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+     "table:supabase/migrations/20261127010000_account_movement_ledger.sql:assets",
+     "table:supabase/schema.sql:transactions"
+    ]
+   },
+   {
+    "name": "Spaces and access",
+    "nodeIds": [
+     "file:supabase/schema.sql",
+     "table:supabase/schema.sql:spaces",
+     "table:supabase/schema.sql:space_members",
+     "table:supabase/schema.sql:space_invites"
+    ]
+   },
+   {
+    "name": "Account lifecycle",
+    "nodeIds": [
+     "table:supabase/schema.sql:assets",
+     "table:supabase/schema.sql:debts",
+     "table:supabase/migrations/20261130120000_remove_space_account.sql:assets",
+     "table:supabase/migrations/20261130120000_remove_space_account.sql:debts"
+    ]
+   },
+   {
+    "name": "Type and category cleanup",
+    "nodeIds": [
+     "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:space_finance_types",
+     "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:transaction_categories",
+     "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transaction_categories"
+    ]
+   },
+   {
+    "name": "Transaction columns",
+    "nodeIds": [
+     "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transactions",
+     "table:supabase/migrations/20261127150000_add_payment_method_to_transactions.sql:transactions",
+     "table:supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql:transactions"
+    ]
+   },
+   {
+    "name": "Reporting RPCs",
+    "nodeIds": [
+     "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+     "table:supabase/migrations/20261127140000_fix_comparison_search_path.sql:transactions",
+     "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+     "table:supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql:transactions"
+    ]
+   },
+   {
+    "name": "Ledger fixes and audit",
+    "nodeIds": [
+     "table:supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql:account_movements",
+     "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_balance_adjustment_logs",
+     "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:transactions",
+     "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements"
+    ]
+   },
+   {
+    "name": "Transfer reversal",
+    "nodeIds": [
+     "table:supabase/migrations/20261205000000_shared_transaction_history.sql:transactions",
+     "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:transactions",
+     "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:account_movements",
+     "file:src/functions/delete-transfer-transaction.sql"
+    ]
+   },
+   {
+    "name": "Schema verification",
+    "nodeIds": [
+     "file:supabase/verification/rpc-diagnostics.sql",
+     "file:supabase/verification/ledger-parity.sql"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "layer:frontend",
+  "name": "Frontend",
+  "description": "The browser SPA: index.html defines the DOM shell, styles.css the design system and responsive layout, app.js the rendering and Supabase data logic, and the chart helper plus client config template supply the comparison chart and Supabase credentials.",
+  "nodeIds": [
+   "file:index.html",
+   "file:styles.css",
+   "file:app.js",
+   "file:comparison-chart.js",
+   "file:supabase-config.example.js"
+  ]
+ },
+ {
+  "id": "layer:backend",
+  "name": "Backend & Supabase Configuration",
+  "description": "Supabase edge runtime pieces: the send-invite Edge Function that mints single-use invitation tokens and emails them via Resend, and the CLI project config that pins the project and enforces JWT verification.",
+  "nodeIds": [
+   "file:supabase/functions/send-invite/index.ts",
+   "config:supabase/config.toml"
+  ]
+ },
+ {
+  "id": "layer:test",
+  "name": "Test Suite",
+  "description": "Static regression, integration (PGlite-backed ledger), security/RLS and browser-style startup tests, plus the ad-hoc migration harness used to exercise RPCs locally.",
+  "nodeIds": [
+   "file:tests/ledger.integration.test.mjs",
+   "file:tests/ledger.test.js",
+   "file:tests/sharing.test.js",
+   "file:tests/startup.test.js",
+   "file:test_migration.mjs"
+  ]
+ },
+ {
+  "id": "layer:documentation",
+  "name": "Documentation",
+  "description": "Project documentation: the Vietnamese ARCHITECTURE.md system and deployment guide, the README onboarding and operations manual, and the stale tree snapshot referenced as a repository map.",
+  "nodeIds": [
+   "document:ARCHITECTURE.md",
+   "document:README.md",
+   "document:tree.txt"
+  ]
+ },
+ {
+  "id": "layer:build-deploy",
+  "name": "Build & Deployment",
+  "description": "Build and deployment configuration: the npm manifest with build/test scripts, the Vercel build and security-header config, the path-traversal-safe local static server, and the build script that copies the app into dist with a generated Supabase config.",
+  "nodeIds": [
+   "config:package.json",
+   "config:vercel.json",
+   "file:server.js",
+   "file:scripts/build.js"
+  ]
+ }
+]

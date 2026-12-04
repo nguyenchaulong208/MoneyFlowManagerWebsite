@@ -1,0 +1,611 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T09:51:38Z",
+  "files": {
+    "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql": {
+      "overview": "This migration is the last hardening step for the movement ledger. It creates the append-only account_balance_adjustment_logs table, moves every historical adjustment movement into it so the ledger holds only real transactions, and makes direct asset/debt edits auditable instead of silently changing balances. It also adds the before-delete purge that removes a deleted transaction's movements and reverts its balances, a trigger that rejects any future adjustment movement, and the replacement remove_space_account RPC that unlinks cashflow transactions, reverses transfers and deletes the account. The file closes by re-exposing the two balance-history readers and locking down the lower-level movement helpers.",
+      "sections": [
+        {
+          "title": "Audit log table and access rules",
+          "lineRange": [
+            1,
+            29
+          ],
+          "explanation": "Creates account_balance_adjustment_logs with a space FK, an account_kind constrained to asset/liability, the account identity and name, a non-zero balance_delta, and old/new balances plus a check that new minus old equals the delta. The composite index on (space_id, account_kind, account_id, occurred_at, created_at, id) supports both the audit trail and the paginated history readers. RLS is enabled with a members-only select policy, and insert/update/delete are revoked from public, anon and authenticated so only server-side triggers can write rows.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Migrating historical adjustments",
+          "lineRange": [
+            31,
+            56
+          ],
+          "explanation": "The balances CTE computes a running balance per account over movements that are not adjustments or still point at a live transaction, then inserts each adjustment row into the audit log with its amount as the delta and balance_after - amount as the old balance. Using on conflict (id) do nothing makes the migration safe to re-run on a partially migrated database. The following delete removes every adjustment from account_movements, so the ledger becomes append-only for real transactions and manual edits live exclusively in the audit table.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Cleaning orphan transaction movements",
+          "lineRange": [
+            58,
+            66
+          ],
+          "explanation": "Earlier DELETE triggers wrote reversal movements but left the original transactions in place, producing movement rows that no longer resolve to a transaction. This statement deletes any movement with a source_transaction_id that has no matching transaction row. Because those orphan sets net to zero, removing them does not change any account balance, which is why the cleanup can run unconditionally.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Rejecting adjustment movements",
+          "lineRange": [
+            68,
+            84
+          ],
+          "explanation": "reject_account_adjustment_movement raises an exception whenever an inserted movement has movement_type 'adjustment', redirecting that case to the audit log. It is installed as a before-insert trigger on account_movements and is security definer with an empty search_path. Combined with the revokes at the bottom of the file, the only way to record a balance adjustment is through an update to assets.value or debts.amount.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Auditing direct balance edits",
+          "lineRange": [
+            86,
+            123
+          ],
+          "explanation": "This trigger reads the old and new value/amount of assets or debts, computes the delta, and writes an audit row with auth.uid() unless a session flag (app.apply_account_movement or app.import_movement_history) is 'on'. The flag is the escape hatch used by purge and removal logic that must adjust balances as part of a structural operation. The table-name check doubles as the account_kind mapping, and the function returns new so the update still applies normally.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Purging deleted transaction movements",
+          "lineRange": [
+            125,
+            164
+          ],
+          "explanation": "The BEFORE DELETE trigger groups a transaction's movements by account and subtracts the summed amount from the corresponding asset or debt with the audit bypass enabled, then deletes those movements and returns old. It replaces the old balance-effect trigger with an AFTER INSERT OR UPDATE version, so an edit first reverses the previous effect before the new one is applied. That combination is what keeps balances correct across insert, update and delete without a compensating application query.",
+          "tourOrder": 12
+        },
+        {
+          "title": "remove_space_account RPC",
+          "lineRange": [
+            166,
+            257
+          ],
+          "explanation": "The function requires a signed-in member, validates the kind and id, and locks the target row with FOR UPDATE. It nulls both link columns and both balance-effect columns on transactions, so cashflow rows survive but no longer reference a deleted account. For every transfer involving the account it reverses the counterpart's movement (subtracting the counterpart amount from its asset/debt under the audit bypass) and deletes the transfer's movements, then removes the account's own movements and audit rows before deleting the asset or debt, returning 'deleted'.",
+          "tourOrder": 12
+        },
+        {
+          "title": "list_space_balance_movements",
+          "lineRange": [
+            259,
+            293
+          ],
+          "explanation": "A keyset-paginated movement feed that excludes adjustments and uses the (created_at, id) pair as its cursor, with page size bounded to 1-101. The membership check and the exception for mismatched cursor values keep the RPC honest for clients that half-fill pagination state. It is security invoker with an empty search_path so the function body resolves only fully qualified objects.",
+          "tourOrder": 12
+        },
+        {
+          "title": "list_account_balance_history",
+          "lineRange": [
+            295,
+            367
+          ],
+          "explanation": "This reader unions the account's movements with its adjustment-log rows and computes one running balance across both, ordered by occurred_at, created_at and id. Adjustments are excluded from the result set but not from the window function, so every returned running balance still reflects earlier manual edits. The cursor requires all three of occurred_at, created_at and id or none, which prevents ambiguous paging when several events share a timestamp.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Privilege switch and commit",
+          "lineRange": [
+            369,
+            382
+          ],
+          "explanation": "Executes are revoked on the internal purge helper, the RPCs, the movement writer and the adjustment reject function, then granted only to authenticated callers for remove_space_account and the two readers. The low-level record_account_movement and reject_account_adjustment_movement stay unreachable by clients so only triggers can drive them. The file commits at the end, keeping the whole hardening step atomic."
+        }
+      ]
+    },
+    "src/functions/delete-transfer-transaction.sql": {
+      "overview": "A standalone PL/pgSQL helper that deletes a paired account transfer end to end: it reverses every account movement carrying the transfer_id and then removes the linked transactions. It complements the migration-driven transfer flows and is a useful illustration of how a compensation job is shaped in Supabase SQL. Two details stand out: it reverses through the legacy update_account_balance helper with an explicit negated amount, and it relies on an EXCEPTION block rather than a transaction block for rollback.",
+      "sections": [
+        {
+          "title": "Signature, lock and header comment",
+          "lineRange": [
+            1,
+            8
+          ],
+          "explanation": "The function takes a transfer UUID and returns jsonb, and starts by taking an advisory lock keyed on the transfer id so two concurrent deletes of the same transfer cannot interleave. The header comment says the code runs inside a transaction block for atomicity, but no BEGIN/COMMIT appears; the EXCEPTION block at the bottom supplies subtransaction rollback instead. That mismatch matters because it means a caller decides the surrounding transaction boundary.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Reversing account movements",
+          "lineRange": [
+            9,
+            35
+          ],
+          "explanation": "A CTE collects the movements for the transfer that still have a source_transaction_id, and the loop calls update_account_balance with the negated amount and a Vietnamese note before deleting each row. Reading the CTE into a cursor means deleting rows inside the loop does not skip later entries. The declared v_reversal_success flag is never set to false, so the loop has no real failure guard and relies on the exception handler instead.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Deleting transactions and reporting",
+          "lineRange": [
+            38,
+            61
+          ],
+          "explanation": "The statement deletes every transaction with the transfer_id and captures ROW_COUNT into v_deleted_transactions_count. It returns success true with the deleted count when at least one transaction went away, otherwise success false with a not-found message. Because success is judged on the transaction delete rather than the movement loop, a transfer whose movements exist but whose transactions were already gone is reported as a no-op.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Exception handler",
+          "lineRange": [
+            63,
+            71
+          ],
+          "explanation": "Any error is caught and returned as a JSON object containing SQLERRM instead of being rethrown, so callers receive a structured failure rather than an exception. The EXCEPTION block creates a subtransaction, undoing any reversals and deletes performed before the error. Surfacing the raw message to the client is convenient for debugging but worth watching if the text ever contains identifiers or values it should not expose."
+        }
+      ]
+    },
+    "supabase/migrations/20261205000000_shared_transaction_history.sql": {
+      "overview": "This is the first shared-history migration: it lets any member of a space read that space's transactions through two RPCs that are membership-scoped and run with invoker rights. It replaces list_space_transactions with a version that also joins asset and debt names so the UI can label linked accounts. The following migration rebuilds the same listing again to fold paired transfers into a single row.",
+      "sections": [
+        {
+          "title": "Purpose and transaction boundary",
+          "lineRange": [
+            1,
+            3
+          ],
+          "explanation": "The header comment states the intent — visible history across all spaces a member can access while per-space summaries and exports stay isolated — and begin/commit wraps the two function replacements so the swap is atomic. Readers therefore never observe the old definition and the new one in the same snapshot."
+        },
+        {
+          "title": "list_visible_space_transactions",
+          "lineRange": [
+            5,
+            52
+          ],
+          "explanation": "The function checks that the caller is a member, that the page size is between 1 and 101, that the (date, id) cursor is either complete or empty, and that p_type is income or expense. It joins space_members for auth.uid() and left-joins the four linked asset/debt columns to fetch names, returning source_space_id so the client can label rows that come from another of the caller's spaces. security invoker keeps RLS in effect and means the function is not a privileged bypass.",
+          "tourOrder": 13
+        },
+        {
+          "title": "get_visible_transaction_summary",
+          "lineRange": [
+            54,
+            79
+          ],
+          "explanation": "The summary RPC applies the same membership gate and then counts and sums income and expense across every space the caller belongs to. It does not filter out transfers because at this point transfers are still ordinary transaction rows in the table. Both RPCs get an explicit revoke from public/anon followed by a grant to authenticated, which keeps the execute privileges tight even though security invoker already limits who can reach them.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Privilege switch and commit",
+          "lineRange": [
+            81,
+            86
+          ],
+          "explanation": "Revoking execute from public and anon and granting it to authenticated for both functions, followed by commit, completes the migration. The revoke-first ordering matters because recreating a function otherwise leaves the default EXECUTE to PUBLIC in place."
+        }
+      ]
+    },
+    "supabase/migrations/20261206000000_transfer_transaction_history.sql": {
+      "overview": "This migration rebuilds the shared-history listing so a paired account transfer appears once as a single 'transfer' item instead of two legs. It aggregates account_movements by transfer_id, keeps only groups with exactly two opposite legs that sum to zero, and unions those synthetic rows with the real transactions. The summary RPC is recreated to add transfer_count and total_transfers while still excluding transfers from income and expense totals.",
+      "sections": [
+        {
+          "title": "Purpose and transaction boundary",
+          "lineRange": [
+            1,
+            2
+          ],
+          "explanation": "The comment describes the goal — one item per paired account transfer instead of two legs — and begin/commit keeps the two function replacements atomic. Because both functions are replaced inside the same transaction, clients never see a half-migrated history view."
+        },
+        {
+          "title": "Listing signature and validation",
+          "lineRange": [
+            4,
+            31
+          ],
+          "explanation": "The return shape is unchanged so the client keeps working, but p_type now also accepts 'transfer' and rejects any other value. The membership, page-size and cursor checks are identical to the previous version, which keeps the pagination contract stable for the app's infinite-scroll loop."
+        },
+        {
+          "title": "Building one row per valid transfer",
+          "lineRange": [
+            33,
+            57
+          ],
+          "explanation": "The transfer_rows CTE groups movements by transfer_id and space, taking the earliest occurred_at and the largest note, and derives the source leg from the negative amount and the destination from the positive one using filtered max aggregates. The HAVING clause requires exactly two rows, one negative and one positive, summing to zero, so malformed or half-finished transfers are dropped rather than displayed. This is the same validation the summary RPC uses, which keeps the two views consistent."
+        },
+        {
+          "title": "Unioning transfer rows with transactions",
+          "lineRange": [
+            58,
+            128
+          ],
+          "explanation": "visible_rows keeps the real transactions with their linked account names and source_space_id, and the union all appends a synthetic row whose id is 'transfer-' plus the transfer id, type 'transfer', amount taken from the negative leg, category 'Chuyển khoản', and a decrease on the source and increase on the destination. Both balance_movement_type columns are set to 'transfer' so the UI can render it as a transfer and exclude it from edit/delete actions. The final select applies the type filter and keyset cursor, orders by date/id and applies the limit."
+        },
+        {
+          "title": "Summary with transfer counts",
+          "lineRange": [
+            130,
+            186
+          ],
+          "explanation": "The summary is recreated with transfer_count and total_transfers columns, and it first recomputes the same validated transfer set into two scalars. The final query returns the transaction count plus the transfer count, income/expense counts and sums from transactions only, and the transfer totals from the movements. Dropping the old function by signature is necessary because changing the return type would otherwise leave two competing definitions behind."
+        },
+        {
+          "title": "Privilege switch and commit",
+          "lineRange": [
+            188,
+            193
+          ],
+          "explanation": "Both functions are revoked from public/anon and granted back to authenticated, then the transaction commits. The revoke/grant pair mirrors the earlier migration so the privilege model does not drift between versions."
+        }
+      ]
+    },
+    "supabase/config.toml": {
+      "overview": "The Supabase CLI project configuration for this repository. It pins the project id and, more importantly for the tour, enables JWT verification for the send-invite Edge Function so the platform rejects unauthenticated calls before the function body runs. It is a four-line file with no database, auth or storage settings.",
+      "sections": [
+        {
+          "title": "Project identity",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "project_id identifies the Supabase project the CLI and local tooling target. The value must match the project the deployed functions are bound to, or CLI commands will operate on the wrong environment."
+        },
+        {
+          "title": "Invite function JWT enforcement",
+          "lineRange": [
+            3,
+            4
+          ],
+          "explanation": "The [functions.send-invite] section turns on verify_jwt, which is the server-side guarantee that a request must carry a valid user JWT. Combined with the function's own bearer check and auth.getUser() call, it means anonymous callers are rejected before any business logic executes."
+        }
+      ]
+    },
+    "supabase/functions/send-invite/index.ts": {
+      "overview": "The Edge Function behind the invitation flow: a signed-in caller submits an email and a space id, the function mints a single-use invite through the create_space_invite RPC, and it emails the invite link through Resend. It is deliberately strict about configuration, authentication, input shape and HTTPS-only app URLs, and it revokes the freshly created invite if delivery fails. Note that the checked-in file contains a literal `***` placeholder where the caller's Authorization header should be forwarded, so that line would not run as stored and should be the bearer value.",
+      "sections": [
+        {
+          "title": "Client import, CORS and response helper",
+          "lineRange": [
+            1,
+            14
+          ],
+          "explanation": "The function imports createClient from the esm.sh build of the Supabase JS client, defines permissive CORS allowing any origin with POST/OPTIONS, and provides a response() helper that JSON-encodes a body with the shared CORS headers. Centralising the response shape keeps every error path consistent for the browser client."
+        },
+        {
+          "title": "safeAppUrl",
+          "lineRange": [
+            16,
+            24
+          ],
+          "explanation": "This helper parses PUBLIC_APP_URL and requires HTTPS, allowing plain HTTP only for localhost or 127.0.0.1 so local development works. It then clears any existing query and hash before the invite hash is appended, preventing stale parameters from leaking into the invitation link."
+        },
+        {
+          "title": "Handler entry and configuration",
+          "lineRange": [
+            26,
+            37
+          ],
+          "explanation": "Deno.serve handles OPTIONS as a preflight short-circuit and returns 405 for anything but POST. It reads five environment variables and returns a generic 500 if any is missing, so a misconfigured deploy fails loudly without leaking which variable is absent."
+        },
+        {
+          "title": "Caller authentication and client setup",
+          "lineRange": [
+            39,
+            57
+          ],
+          "explanation": "The function requires an Authorization: Bearer header, normalizes and validates the email and space id, and creates a client with the caller's token while disabling session persistence and auto-refresh. It then calls auth.getUser() to confirm the token belongs to a real user, which is what binds the invite to an authenticated principal server-side."
+        },
+        {
+          "title": "Minting the invite",
+          "lineRange": [
+            60,
+            66
+          ],
+          "explanation": "The create_space_invite RPC is called with the normalized email and space id; any error is returned as 403 with the server's message. On success the token is stored and failureStatus is switched to 502 so a later email failure is reported differently from a bad request."
+        },
+        {
+          "title": "Sending the email through Resend",
+          "lineRange": [
+            68,
+            81
+          ],
+          "explanation": "The app URL is rebuilt with an `invite` hash carrying the token, then a POST to api.resend.com sends the Vietnamese invitation text that mentions the 7-day, single-use expiry. A non-OK provider response throws, which routes into the cleanup path instead of reporting success. A 200 with { sent: true } is returned only after the provider accepts the message."
+        },
+        {
+          "title": "Cleanup on failure and final response",
+          "lineRange": [
+            82,
+            93
+          ],
+          "explanation": "If anything fails after the token was minted, the catch block calls revoke_space_invite; if that revocation also fails it returns 500 asking the owner to follow up, otherwise it returns the stored failure status with a friendly Vietnamese message. Returning the message rather than rethrowing keeps the endpoint's JSON contract stable for the client."
+        }
+      ]
+    },
+    "supabase/verification/ledger-parity.sql": {
+      "overview": "A diagnostic script rather than a migration: run it after the ledger migrations on a staging copy and both result sets should be empty. The first query compares the stored assets.value and debts.amount against the sum of ledger movements plus adjustment-log deltas. The second finds transactions that declare a linked account but have no matching movement leg, which is the failure mode a silently broken trigger would produce.",
+      "sections": [
+        {
+          "title": "Purpose",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "The header comment records how to run the file and the expected outcome — two empty result sets. That expectation is the whole contract of the check, so a non-empty row is a parity failure to investigate before trusting the balances."
+        },
+        {
+          "title": "Comparing stored balances with the ledger",
+          "lineRange": [
+            3,
+            27
+          ],
+          "explanation": "The account_balances CTE unions assets and debts into (space_id, account_kind, account_id, stored_balance) rows, while movement_balances unions account_movements with account_balance_adjustment_logs (using balance_delta as the signed amount) and sums them per account. The final left join returns only accounts whose stored balance differs from the ledger total, ordered by space, kind and account. The coalesce(..., 0) treats an account with no movements as a zero ledger balance so it still shows up if the stored value is non-zero."
+        },
+        {
+          "title": "Finding missing linked transaction legs",
+          "lineRange": [
+            29,
+            47
+          ],
+          "explanation": "linked_legs builds one row per declared link, using transaction_leg 1 for linked_asset_id/linked_debt_id and leg 2 for the _2 pair. The anti-join then looks for an account_movements row with the same space, source_transaction_id and transaction_leg, and returns anything that has no such movement. This is what catches a transaction whose balance effect was recorded on the wrong leg or not recorded at all."
+        }
+      ]
+    },
+    "tests/ledger.integration.test.mjs": {
+      "overview": "The real-database integration suite: it boots PGlite in-process, builds the minimal schema the ledger needs, extracts functions and triggers out of the migration SQL files, and asserts behaviour against the real PL/pgSQL code. Because it executes the migrations rather than mocking them, it is the strongest evidence that the SQL is self-consistent — trigger reversal, audit logging, transfer rollback and paginated history all run for real. It requires @electric-sql/pglite and is run through the project's npm test script.",
+      "sections": [
+        {
+          "title": "Imports and SQL fixtures",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "The file imports PGlite, Node's test runner and path helpers, then reads the ledger, balance-history, hard-delete, shared-history, transfer-history, reporting, dashboard, leg-cast, comparison-fix, removal and diagnostics SQL files at startup. Reading them as text lets the harness extract individual functions and tables, so each test gets a clean database seeded with the real definitions rather than a hand-written copy."
+        },
+        {
+          "title": "Stable UUID constants",
+          "lineRange": [
+            25,
+            31
+          ],
+          "explanation": "The constants fix the space, user, family-space and private-space ids and the three finance-type ids so assertions can reference them literally. Hard-coded uuids also keep the fixtures independent of generated keys, which makes failure messages readable."
+        },
+        {
+          "title": "SQL extraction helpers",
+          "lineRange": [
+            33,
+            49
+          ],
+          "explanation": "extractFunction and extractTable regex out a single CREATE FUNCTION or CREATE TABLE definition from a migration string, failing loudly if the shape changes. They are the bridge between migration text and executable SQL, and their strictness means a refactor that renames or reformats a definition breaks the suite instead of silently skipping coverage."
+        },
+        {
+          "title": "PGlite database harness",
+          "lineRange": [
+            51,
+            174
+          ],
+          "explanation": "createLedgerDatabase creates an in-memory auth schema and roles, stubs auth.uid() and is_space_member, then applies the two ledger tables, the assets/debts/transactions/categories tables, the finance types and a set of extracted functions. It registers triggers for movement recording, opening balances, balance effects and direct-update protection, and optionally runs the hard-delete migration. Applying the migrations in this order mirrors production and lets one harness serve every test."
+        },
+        {
+          "title": "Row-level fixtures",
+          "lineRange": [
+            176,
+            225
+          ],
+          "explanation": "The insertAsset, insertDebt, insertTransaction, accountBalance and financialSummary helpers keep tests declarative: they accept the links and effects that matter and always write the category/note/date defaults. accountBalance casts the bigint to a number so comparisons stay readable, and financialSummary asks get_space_financial_summary_v2 for the current month."
+        },
+        {
+          "title": "Trigger reversal, audit log and hardening",
+          "lineRange": [
+            227,
+            356
+          ],
+          "explanation": "These tests cover the core ledger guarantees: a linked expense changes the asset balance, an update reverses the old effect, a delete restores the original, and unlinked rows do nothing. The next test confirms manual edits land in account_balance_adjustment_logs with the correct delta and never appear as adjustments in the ledger, and that a direct adjustment insert is rejected. The hardening test runs the migration after the fact and checks that old adjustments were archived and pre-migration deletions cleaned up without moving balances."
+        },
+        {
+          "title": "Account deletion, links, grouping and removal",
+          "lineRange": [
+            358,
+            526
+          ],
+          "explanation": "These tests cover remove_space_account's rollback of a transfer counterpart while keeping an unrelated cashflow transaction, income/expense link application with edit and delete reversal, type- and label-based grouping in the summary, and the archive-or-delete rule for categories and finance types. Together they pin down the rule that data referenced by history is archived rather than deleted, and that invalid ids raise instead of silently succeeding."
+        },
+        {
+          "title": "Two-leg purchases, repayments, keyset paging and visible history",
+          "lineRange": [
+            528,
+            745
+          ],
+          "explanation": "The purchase test verifies that a two-leg transaction moves both accounts, is counted once as an asset purchase, and reverses cleanly on edit and delete, while a transfer does not count as a purchase. The repayment/borrowing test checks both sides update once and that the summary separates repayments from borrowing. The pagination test proves keyset paging does not skip or duplicate 137 rows sharing one timestamp, and the visible-history test asserts that a member sees their own and family-space rows, gets a single transfer item with both account names, and is rejected for a space they cannot access."
+        },
+        {
+          "title": "Empty periods, balance history and RPC diagnostics",
+          "lineRange": [
+            747,
+            849
+          ],
+          "explanation": "These cover the edge cases that usually break dashboards: an empty period returns zeroed counts and an empty category list, and income-only data yields a net cash flow with a zero ratio. The balance-history test forces the movement triggers off, seeds opening and transaction movements plus an adjustment, and pages through with a limit of one to confirm running balances and the three-part cursor. The diagnostics test installs one RPC of the exact signature and asserts the diagnostic query reports only that one as installed."
+        },
+        {
+          "title": "Reporting RPC replacement and formatter fix",
+          "lineRange": [
+            851,
+            960
+          ],
+          "explanation": "The first test replays the reporting migration's drop/create/grant sequence twice in a fresh database to prove it is idempotent and that the new return type and authenticated privilege survive. The second installs the pre-fix comparison function with an unqualified formatter call, asserts it fails with SQLSTATE 42883 under an empty search_path, applies the fix migration, and confirms the RPC now returns the Vietnamese 'Không thay đổi' text with execute still granted."
+        }
+      ]
+    },
+    "tests/ledger.test.js": {
+      "overview": "A fast static regression suite that reads the migrations, app.js, index.html and styles.css as text and asserts on their shape: RPC names, column lists, cursor logic, migration ordering and UI contracts. It needs no database and runs in milliseconds, which makes it the right place for canaries on things a rename or reordering would silently break. A few tests (the comparison chart) additionally execute real code to check rendered markup.",
+      "sections": [
+        {
+          "title": "Imports, SQL splitting and backfill helper",
+          "lineRange": [
+            1,
+            64
+          ],
+          "explanation": "The file reads every migration and source file it cares about at module load and requires comparison-chart.js for the one behavioural test. splitTopLevelSqlList parses comma-separated SQL lists while respecting quotes and nested parentheses, which is what makes the RETURNS TABLE-versus-SELECT column-count check possible. assertOpeningBackfillShape asserts the exact column order and the literal movement_type/account_kind values of the opening backfill insert."
+        },
+        {
+          "title": "Ledger additive changes, linked effects and RPC paging",
+          "lineRange": [
+            66,
+            147
+          ],
+          "explanation": "These six tests lock in the reporting and ledger contract. The reporting migration only adds columns and a category table without dropping or rewriting history. Linked balance changes are space-scoped and reversed when the effect changes or the row is deleted, and the transaction RPC uses a space-scoped keyset cursor with server-side aggregates. Shared history is membership-scoped and labels its source space, transfer history presents transfers once and adds transfer counts, and removal archives referenced rows while deleting unused ones."
+        },
+        {
+          "title": "Restore semantics and bounded history reads",
+          "lineRange": [
+            149,
+            230
+          ],
+          "explanation": "These tests cover the two subtle correctness areas: restore subtracts linked effects before replaying them so re-importing does not double-apply balances, and durable movements are space-scoped with transaction-reversal legs for both sides of an edit. The pagination test confirms the RPC's SELECT list matches its RETURNS TABLE declaration and that the account and movement readers stay bounded with keyset cursors and no unbounded client-side table reads."
+        },
+        {
+          "title": "Overview, forms, mobile layout and analysis",
+          "lineRange": [
+            232,
+            340
+          ],
+          "explanation": "This group pins the UI structure the ledger changes depend on: the overview keeps a single net-worth focus and per-type breakdowns, the income/expense forms build balance links with the right movement types, the mobile breakpoints keep breakdowns and actions usable, and the analysis view combines period comparison, cash-flow detail and non-duplicated metrics without leftover total cards. The analysis-picker and account-history-scroll tests cover the styled controls and bounded scroll areas."
+        },
+        {
+          "title": "Responsive rows, charts, renames and parity",
+          "lineRange": [
+            342,
+            425
+          ],
+          "explanation": "These tests cover desktop account-row wrapping and the comparison chart's real paired aggregates, including its available, unavailable and empty states. Category and finance-type renaming must not rewrite transaction history, and the parity check has to detect balance drift and missing linked legs. The final test in this group guards the 42804 bug by comparing each ledger migration's SELECT list with its declared RETURNS TABLE."
+        },
+        {
+          "title": "Design system, navigation and accessible markup",
+          "lineRange": [
+            427,
+            473
+          ],
+          "explanation": "The final test asserts the design tokens, breakpoint coverage, reduced-motion support, 44px minimum targets, skip link, main landmark, current nav marker, dialog/tab semantics and history-popstate/keyboard handling. It is a broad regression net for the layout and accessibility work that sits underneath the ledger features."
+        }
+      ]
+    },
+    "tests/sharing.test.js": {
+      "overview": "A compact static suite for the sharing boundary: it asserts that schema.sql's RLS policies and invite protections are present, that app.js authenticates and scopes reads and writes to the selected space, and that the invite Edge Function verifies its caller and never carries a service-role key. All four tests are regex checks over file contents, so they act as canaries for security-sensitive text rather than as behavioural tests. That makes them fast but dependent on stable wording in the source.",
+      "sections": [
+        {
+          "title": "Test setup and file reads",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "The suite loads node:test and strict assertions, resolves the repo root from __dirname, and reads schema.sql, app.js, the invite function and config.toml once at startup. Reading once keeps the tests independent of network and filesystem timing."
+        },
+        {
+          "title": "RLS policies require exact-space membership",
+          "lineRange": [
+            13,
+            23
+          ],
+          "explanation": "For each of transactions, assets and debts it asserts the four policies exist with is_space_member(space_id) in the USING clause and the owner-plus-membership check in the WITH CHECK clause, and that the old per-user policies were dropped. The regex is deliberately specific so a policy that loosens to a global check fails immediately."
+        },
+        {
+          "title": "Invitation hashing, expiry and role guards",
+          "lineRange": [
+            25,
+            38
+          ],
+          "explanation": "It asserts the token is generated with 32 random bytes and stored as a sha256 digest, that invitations expire after seven days, that the acceptance path locks the row for update and rejects accepted, revoked or wrong-email invitations, that callers must be email-verified, and that only owners/admins can invite while only the owner can delete a space. It also checks the revoke RPC's revoke/grant pair and that backup restore stays personal-space only."
+        },
+        {
+          "title": "Client authentication and space scoping",
+          "lineRange": [
+            40,
+            49
+          ],
+          "explanation": "This test confirms the auth gate is tied to having a user and space, that sign-in, sign-up and Google OAuth are wired, that queries filter by the selected space id and that replaceCloudData refuses to run in a personal space. The negative assertion that app.js never writes the storage key is what prevents the old local-storage persistence from quietly bypassing server-side scoping."
+        },
+        {
+          "title": "Invite endpoint authentication and key hygiene",
+          "lineRange": [
+            51,
+            58
+          ],
+          "explanation": "It asserts config.toml enables verify_jwt for send-invite, that the function calls auth.getUser(), uses both the create and revoke invite RPCs and posts to the Resend endpoint, and that it contains no service-role or secret-key reference. The last check is the important one: an invitation endpoint must never hold a privileged key in the browser-deployed bundle."
+        }
+      ]
+    },
+    "tests/startup.test.js": {
+      "overview": "The browser-client harness: it loads app.js into a Node vm with a fake DOM, a fake Supabase client and controllable timers, then drives the same entry points a user would — auth events, form submits, change/input handlers, clicks — and asserts on the resulting DOM and RPC calls. It covers startup failure and retry, space switching and stale responses, money formatting, pagination, and the rendering of transfers and cross-space rows. The suite is also strict about secrets, asserting that error text never echoes tokens or email addresses.",
+      "sections": [
+        {
+          "title": "Imports and response fixtures",
+          "lineRange": [
+            1,
+            43
+          ],
+          "explanation": "The module imports node:test, assertions, fs, path and vm, and defines the session, empty-result, summary, comparison and visible-summary payloads the fake client returns. The summary fixture includes the full v2 field set, including nullable ratios, so the harness can exercise both populated and null rendering paths."
+        },
+        {
+          "title": "createHarness: fake DOM and Supabase client",
+          "lineRange": [
+            45,
+            227
+          ],
+          "explanation": "The harness builds an element registry with the subset of DOM behaviour app.js uses (classList, showModal/close, selection range, listeners), a Supabase client with queues for sessions, table results and RPC results, and a window with FinanceComparisonChart, storage, history and setTimeout. Timers are captured rather than run so a test can expire them on demand and simulate a hung request. The returned object exposes click, change, input, submit and storage helpers that assert the expected handler exists, which turns a missing listener into a clear failure."
+        },
+        {
+          "title": "flushPromises",
+          "lineRange": [
+            229,
+            231
+          ],
+          "explanation": "A helper that yields to the event loop 30 times so pending microtasks and timers settle before assertions. The fixed count is a pragmatic way to drain the startup chain without waiting on real time."
+        },
+        {
+          "title": "Auth gate and startup failures",
+          "lineRange": [
+            233,
+            348
+          ],
+          "explanation": "These tests cover the boot path: a visible retry control for startup errors, every static id selector having a matching element, a hung getSession being cut off by a timeout and recoverable via retry, a rejected session showing a safe diagnostic that strips the token and email from the message, and signing in closing settings and revealing the dashboard. The money-input and form tests nearby check grouping with caret preservation, integer-only submission with the VN decimal separator rejected, and the calendar-local date used when editing."
+        },
+        {
+          "title": "Date editing and dashboard aggregation",
+          "lineRange": [
+            350,
+            420
+          ],
+          "explanation": "Editing a transaction must populate the date input from the local calendar day rather than the UTC day, which the test asserts by constructing the expected string from the same instant. The next test feeds a summary whose labels differ only by whitespace and case and verifies the UI merges them and sums amounts consistently in both the overview and analysis panels."
+        },
+        {
+          "title": "Account list, analysis month and finance-type editor",
+          "lineRange": [
+            422,
+            577
+          ],
+          "explanation": "The account summary shows a short preview and opens a paginated dialog that appends the next page until the list is exhausted, with the load-more control hiding at the end. Changing the analysis month reissues the summary and comparison RPCs for that month and feeds the new totals to the chart. The finance-type editor rejects blank and duplicate labels case-insensitively before any RPC is called, and blocks renaming a type onto another active type's label."
+        },
+        {
+          "title": "Space switching, timeouts and stale responses",
+          "lineRange": [
+            579,
+            789
+          ],
+          "explanation": "This block covers the switch flow: a hung spaces query or RPC exits loading with a retry, a timed-out switch restores the previous space and keeps the UI usable, sequential switches persist the active space and reload data for each, rapid switches keep only the latest response, and RPC failures roll back to the prior space while retrying. It also asserts that error text is redacted of emails and tokens while still showing the SQLSTATE and RPC name for diagnosis."
+        },
+        {
+          "title": "Diagnostic messages, chart input and analysis health",
+          "lineRange": [
+            791,
+            923
+          ],
+          "explanation": "Missing-RPC and missing-function errors are mapped to actionable messages naming the RPC and migration file (PGRST202 and 42883), with server details withheld from the visible text but kept in warnings. The comparison test asserts the chart receives exactly the server-returned current and previous totals, and the health test checks net worth, ratios, reserve months and debt ratio formatting plus the asset/debt mix. Empty or nullable summaries must render safe placeholders and never NaN."
+        },
+        {
+          "title": "Bigint strings, malformed data and auth supersession",
+          "lineRange": [
+            925,
+            1046
+          ],
+          "explanation": "Supabase returns bigint as strings, so these tests verify that account and transaction amounts render as formatted numbers, and that a summary field which is not numeric fails visibly instead of rendering NaN or echoing the bad value. The auth-event test confirms a SIGNED_OUT emitted while a getSession is still pending wins, so a delayed stale session cannot re-open the app after logout."
+        },
+        {
+          "title": "Bounded pages, multi-space history and transfer rendering",
+          "lineRange": [
+            1048,
+            1169
+          ],
+          "explanation": "The final tests prove the client pages through a 100,000-row mock with a first page of 51 and a small remainder instead of reading the table, renders history from both member spaces with cross-space rows marked read-only, and draws a transfer once with both accounts, a neutral amount and a net-zero filtered total. Together they are the regression net for the performance and sharing fixes that came with the ledger work."
+        }
+      ]
+    }
+  }
+}

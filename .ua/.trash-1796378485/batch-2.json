@@ -1,0 +1,155 @@
+{
+  "nodes": [
+    {
+      "id": "document:ARCHITECTURE.md",
+      "type": "document",
+      "name": "ARCHITECTURE.md",
+      "filePath": "ARCHITECTURE.md",
+      "summary": "Vietnamese architecture guide for the Dòng Tiền single-page app: technology stack, current file tree, overall and UI-structure diagrams, frontend function flows, database/migration inventory, sharing and invite flow, test strategy, build and secrets handling, plus a closing list of discrepancies to verify before deployment.",
+      "tags": ["documentation", "architecture", "system-overview", "deployment"],
+      "complexity": "complex",
+      "languageNotes": "Vietnamese content with 21 headings across 10 numbered sections and ASCII diagrams; section 10 records documentation drift, including the stale tree.txt and migrations named in README that are absent from the checkout."
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Getting-started and operations guide for the Dòng Tiền personal finance app: Node and Supabase setup, exact migration order, Google OAuth configuration, invite email via the send-invite Edge Function and Resend, shared-account behavior, Vercel deployment, transaction/ledger/report semantics, limits of the test suite, and PGRST202 troubleshooting.",
+      "tags": ["documentation", "onboarding", "supabase", "deployment"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "index.html",
+      "summary": "362-line SPA shell that defines the app's DOM contract: authentication gate, sidebar/topbar/space picker, overview, transactions, assets and analysis pages, account-list dialog, bottom navigation, the transaction form, and the four-tab settings dialog; loads the Supabase CDN, supabase-config.js, comparison-chart.js and app.js.",
+      "tags": ["markup", "entry-point", "ui-shell", "dialogs"],
+      "complexity": "complex"
+    },
+    {
+      "id": "config:package.json",
+      "type": "config",
+      "name": "package.json",
+      "filePath": "package.json",
+      "summary": "Private npm manifest for the static app: start/serve run server.js, build runs scripts/build.js, check syntax-checks the main scripts with node --check, and test runs the Node test runner; the only dependency is the @electric-sql/pglite dev dependency used by the SQL integration tests.",
+      "tags": ["configuration", "build-system", "npm-scripts", "package-metadata"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "filePath": "styles.css",
+      "summary": "1156-line stylesheet implementing the design system and all UI states: :root tokens, sidebar/topbar layout, balance and stat cards, transaction/item rows, forms and bottom-sheet dialogs, family/category management, the account-history table, the SVG comparison chart, and breakpoints down to 360px with safe-area and reduced-motion handling.",
+      "tags": ["stylesheet", "design-system", "responsive", "css-variables"],
+      "complexity": "complex",
+      "languageNotes": "Layered file: base rules followed by successive 'polish' and override blocks and later breakpoint overrides; later declarations win, so the trailing blocks effectively restyle the base components."
+    },
+    {
+      "id": "document:tree.txt",
+      "type": "document",
+      "name": "tree.txt",
+      "filePath": "tree.txt",
+      "summary": "Fifteen-line snapshot of the repository tree from an earlier revision: it lists the SPA shell, styles, app, local server, build script, vercel.json and nine Supabase migrations through 20261130100000; it predates later migrations, README/ARCHITECTURE and the tests, and ARCHITECTURE.md section 10 flags it as stale.",
+      "tags": ["documentation", "repository-map", "reference", "outdated"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:vercel.json",
+      "type": "config",
+      "name": "vercel.json",
+      "filePath": "vercel.json",
+      "summary": "Vercel deployment config: runs npm run build with output in dist, and attaches a security-header set to every path (CSP allowing jsDelivr, Google Fonts and Supabase, X-Frame-Options DENY, nosniff, no-referrer, locked Permissions-Policy and HSTS).",
+      "tags": ["configuration", "deployment", "security-headers", "cdn"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:package.json",
+      "target": "file:index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:vercel.json",
+      "target": "file:index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:package.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:vercel.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:index.html",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "file:index.html",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "file:styles.css",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "config:vercel.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "config:package.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "document:tree.txt",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:ARCHITECTURE.md",
+      "target": "document:README.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:tree.txt",
+      "target": "file:index.html",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

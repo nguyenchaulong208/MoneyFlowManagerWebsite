@@ -1,0 +1,281 @@
+{
+ "scriptCompleted": true,
+ "contentDigest": "2ac2e003aca949ff46e7877998b869e940a92f66de89771711f32ca63d8a4bea",
+ "files": [
+  {
+   "path": "ARCHITECTURE.md",
+   "language": "markdown",
+   "sizeLines": 367,
+   "fileCategory": "docs"
+  },
+  {
+   "path": "README.md",
+   "language": "markdown",
+   "sizeLines": 108,
+   "fileCategory": "docs"
+  },
+  {
+   "path": "app.js",
+   "language": "javascript",
+   "sizeLines": 2571,
+   "fileCategory": "code"
+  },
+  {
+   "path": "comparison-chart.js",
+   "language": "javascript",
+   "sizeLines": 127,
+   "fileCategory": "code"
+  },
+  {
+   "path": "index.html",
+   "language": "html",
+   "sizeLines": 362,
+   "fileCategory": "markup"
+  },
+  {
+   "path": "package.json",
+   "language": "json",
+   "sizeLines": 16,
+   "fileCategory": "config"
+  },
+  {
+   "path": "scripts/build.js",
+   "language": "javascript",
+   "sizeLines": 46,
+   "fileCategory": "code"
+  },
+  {
+   "path": "server.js",
+   "language": "javascript",
+   "sizeLines": 31,
+   "fileCategory": "code"
+  },
+  {
+   "path": "src/functions/delete-transfer-transaction.sql",
+   "language": "sql",
+   "sizeLines": 70,
+   "fileCategory": "data"
+  },
+  {
+   "path": "styles.css",
+   "language": "css",
+   "sizeLines": 1156,
+   "fileCategory": "markup"
+  },
+  {
+   "path": "supabase-config.example.js",
+   "language": "javascript",
+   "sizeLines": 6,
+   "fileCategory": "code"
+  },
+  {
+   "path": "supabase/config.toml",
+   "language": "toml",
+   "sizeLines": 4,
+   "fileCategory": "config"
+  },
+  {
+   "path": "supabase/functions/send-invite/index.ts",
+   "language": "typescript",
+   "sizeLines": 93,
+   "fileCategory": "code"
+  },
+  {
+   "path": "supabase/migrations/20261127000000_financial_ledger_reporting.sql",
+   "language": "sql",
+   "sizeLines": 420,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+   "language": "sql",
+   "sizeLines": 1304,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127120000_finance_dashboard_and_labels.sql",
+   "language": "sql",
+   "sizeLines": 198,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql",
+   "language": "sql",
+   "sizeLines": 31,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127140000_fix_comparison_search_path.sql",
+   "language": "sql",
+   "sizeLines": 54,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127150000_add_payment_method_to_transactions.sql",
+   "language": "sql",
+   "sizeLines": 9,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql",
+   "language": "sql",
+   "sizeLines": 10,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql",
+   "language": "sql",
+   "sizeLines": 66,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261130100000_safe_category_type_removal.sql",
+   "language": "sql",
+   "sizeLines": 86,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261130120000_remove_space_account.sql",
+   "language": "sql",
+   "sizeLines": 79,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261203000000_account_balance_history.sql",
+   "language": "sql",
+   "sizeLines": 71,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql",
+   "language": "sql",
+   "sizeLines": 382,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261205000000_shared_transaction_history.sql",
+   "language": "sql",
+   "sizeLines": 86,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/migrations/20261206000000_transfer_transaction_history.sql",
+   "language": "sql",
+   "sizeLines": 193,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/schema.sql",
+   "language": "sql",
+   "sizeLines": 474,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/verification/ledger-parity.sql",
+   "language": "sql",
+   "sizeLines": 47,
+   "fileCategory": "data"
+  },
+  {
+   "path": "supabase/verification/rpc-diagnostics.sql",
+   "language": "sql",
+   "sizeLines": 21,
+   "fileCategory": "data"
+  },
+  {
+   "path": "test_migration.mjs",
+   "language": "javascript",
+   "sizeLines": 38,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/ledger.integration.test.mjs",
+   "language": "javascript",
+   "sizeLines": 960,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/ledger.test.js",
+   "language": "javascript",
+   "sizeLines": 473,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/sharing.test.js",
+   "language": "javascript",
+   "sizeLines": 58,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/startup.test.js",
+   "language": "javascript",
+   "sizeLines": 1169,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tree.txt",
+   "language": "txt",
+   "sizeLines": 15,
+   "fileCategory": "docs"
+  },
+  {
+   "path": "vercel.json",
+   "language": "json",
+   "sizeLines": 35,
+   "fileCategory": "config"
+  }
+ ],
+ "totalFiles": 37,
+ "filteredByIgnore": 0,
+ "estimatedComplexity": "moderate",
+ "failures": [],
+ "stats": {
+  "filesScanned": 37,
+  "byCategory": {
+   "docs": 3,
+   "code": 11,
+   "markup": 2,
+   "config": 3,
+   "data": 18
+  },
+  "byLanguage": {
+   "markdown": 2,
+   "javascript": 10,
+   "html": 1,
+   "json": 2,
+   "sql": 18,
+   "css": 1,
+   "toml": 1,
+   "typescript": 1,
+   "txt": 1
+  }
+ },
+ "name": "money-flow-manager",
+ "description": "Plain HTML, CSS and JavaScript personal finance manager (Supabase backend, Vercel static deploy)",
+ "languages": [
+  "javascript",
+  "html",
+  "css",
+  "sql",
+  "typescript",
+  "json",
+  "markdown",
+  "toml"
+ ],
+ "frameworks": [],
+ "project": {
+  "name": "money-flow-manager",
+  "description": "Plain HTML, CSS and JavaScript personal finance manager (Supabase backend, Vercel static deploy)",
+  "languages": [
+   "javascript",
+   "html",
+   "css",
+   "sql",
+   "typescript",
+   "json",
+   "markdown",
+   "toml"
+  ],
+  "frameworks": []
+ }
+}

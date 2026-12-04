@@ -1,0 +1,633 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T09:50:10Z",
+  "files": {
+    "supabase/schema.sql": {
+      "overview": "The baseline PostgreSQL schema for the personal/family space model: spaces, space_members, transactions, assets, debts and space_invites, with RLS policies, membership helper functions and indexes. It is the conceptual anchor referenced by the tour's Domain Model and Space Sharing step and by every later migration, which extend these tables rather than redefine them. The file is written to be re-runnable, so it also backfills existing per-user rows into private spaces before enabling the sharing policies.",
+      "sections": [
+        {
+          "title": "Spaces and personal-space rule",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "The header and the `spaces` table anchor the whole model: each row is either the owner's personal space or a family space that will be shared. The `kind` check enforces the two-domain model, and `owner_id` references `auth.users` with cascade delete so removing a user removes their container. The partial unique index on `owner_id where kind = 'personal'` is the one-personal-space invariant that later backfills and restores depend on.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Membership join and owner backfill",
+          "lineRange": [
+            18,
+            64
+          ],
+          "explanation": "`space_members` is the join table that makes sharing possible: role is restricted to owner/admin/member, and the cached `member_email` is denormalized from `auth.users` so displays and invite checks can avoid a join on every policy read. The `add_space_owner` trigger inserts the creator as owner on every space insert and uses `on conflict do update` so re-running the migration cannot duplicate the owner row. The backfills then create a 'Cá nhân' personal space for each existing user and fill missing member emails, which is what lets the whole file apply to a live database.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Personal space trigger and baseline transactions",
+          "lineRange": [
+            66,
+            101
+          ],
+          "explanation": "`create_personal_space_for_user` mirrors the space-side behaviour on the auth side: signing a user up creates their personal space automatically, and `on conflict do nothing` keeps it idempotent. The `transactions` table is the baseline ledger shape — `type` is only income or expense, `amount` is a positive bigint, and `space_id` is nullable in the DDL but immediately backfilled and set to not null. The update assigns each legacy row to its owner's personal space, establishing the one rule that every RLS policy later encodes.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Assets, debts and invite tokens",
+          "lineRange": [
+            103,
+            150
+          ],
+          "explanation": "`assets` and `debts` are the two net-worth sides: `value` and `amount` are non-negative bigints, `kind` is free text at this stage, and both carry a `space_id` that receives the same owner backfill as transactions. `space_invites` stores only the SHA-256 hash of the token plus the invited lowercased email, with a default seven-day expiry and separate accepted/revoked timestamps so a token can never be reused. The check constraint forces `invited_email` to be already lowercased, matching the normalization the invite functions apply.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Membership helpers and RLS switch-on",
+          "lineRange": [
+            152,
+            198
+          ],
+          "explanation": "Three `security definer` helpers answer the questions policies need: `is_space_member` for any role, `can_manage_space_members` for owner/admin and `is_space_owner` for the owner. They are `stable` SQL functions with `set search_path = ''` so no caller can shadow `public` or `auth` objects, and each resolves `auth.uid()` itself. `security definer` is required because policies execute as the invoking user and would otherwise be denied reading `space_members`; the function owner, which is the table owner, passes that check.",
+          "tourOrder": 6
+        },
+        {
+          "title": "RLS policies and table grants",
+          "lineRange": [
+            200,
+            259
+          ],
+          "explanation": "This block is the access-control surface: spaces and membership are readable by any member, invitations only by managers, and the base tables use the same member check for select. Insert on transactions/assets/debts requires `user_id = auth.uid()` while update and delete allow any member, which is what makes edits possible inside a shared space. Explicit grants are needed because RLS restricts rows but does not grant privileges; the later function-level revoke closes the same hole for RPCs.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Family space creation and invitations",
+          "lineRange": [
+            261,
+            326
+          ],
+          "explanation": "`create_family_space` is the only entry point for a new family container: it re-checks authentication, enforces a 1-80 character trimmed name and returns the new space id. `create_space_invite` rejects non-family spaces, validates the email shape, caps active invites at 50 per space, and returns the plaintext token while storing only its SHA-256 digest, so the token is shown exactly once. `revoke_space_invite` accepts either an invite id or the raw token and ignores already-used rows, then raises if nothing changed.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Accepting invites and member changes",
+          "lineRange": [
+            328,
+            392
+          ],
+          "explanation": "`accept_space_invite` is the only place a token becomes membership: it requires a signed-in, email-verified user and exactly a 64-character token, and rejects expired, revoked or already-accepted rows inside the same `FOR UPDATE` lookup so two simultaneous acceptances cannot both succeed. It inserts the member with role 'member', ignores a conflict when already present, and marks the invite accepted in the same statement set. `remove_space_member` and `set_space_member_role` deliberately refuse to touch owner/admin rows here, keeping owner changes explicit and owner-only.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Family space deletion and backup restore",
+          "lineRange": [
+            394,
+            451
+          ],
+          "explanation": "`delete_family_space` requires the owner and deletes only rows with `kind = 'family'`, which fails loudly if a personal space id is passed. `replace_financial_data` is the backup/restore primitive: it refuses to run on a shared or non-owned space, requires all three JSON arguments to be arrays, deletes the caller's transactions/assets/debts in that space and re-inserts them with explicit column lists. It is `security invoker` on top of the owner check, so a family member cannot use it to wipe or restore personal data.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Function privileges",
+          "lineRange": [
+            453,
+            474
+          ],
+          "explanation": "The closing block tightens function privileges: every helper and mutation RPC is revoked from `public` and `anon` and granted only to `authenticated`. This matters because Postgres grants EXECUTE to PUBLIC by default on newly created functions. Revoking `replace_financial_data` from `anon` also prevents a call with a null JWT context from reaching the invoker-security function.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "supabase/migrations/20261127010000_account_movement_ledger.sql": {
+      "overview": "The architectural turning point of the project: it replaces direct balance writes with a durable, space-scoped `account_movements` ledger and a per-space account type catalog, then backfills every existing asset and debt as an opening movement. It also converts the flat assets/debts tables by adding `account_type_id` and `is_archived`, extends transactions with a second pair of linked-account columns, and rewrites the listing and summary RPCs to read from the ledger. The tour's Account Movement Ledger step describes exactly this migration as the reason everything downstream (balance history, transfers, safe deletion) is expressed as movements rather than row updates.",
+      "sections": [
+        {
+          "title": "Finance type catalog and table changes",
+          "lineRange": [
+            1,
+            48
+          ],
+          "explanation": "Opens in a transaction and creates `space_finance_types`, the per-space catalog of asset and liability types with a code, label, liquidity flag and archival state. Each row is scoped by space and kind, and `unique (space_id, account_kind, code)` is what makes seeding idempotent; the partial unique index on lowercase label prevents two active types that differ only in case from both appearing in the UI. The migration then adds `account_type_id` and `is_archived` to assets/debts and the two-leg link columns to transactions, plus the supporting composite indexes used by the listing and summary queries.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Seeding and backfilling account types",
+          "lineRange": [
+            50,
+            174
+          ],
+          "explanation": "`seed_space_finance_types` inserts the nine asset and four liability defaults for a space and is idempotent via the conflict target; the trigger on `spaces` calls it for every new space, and a cross-join seeds all pre-existing spaces so no account is left without a type. Legacy `assets.kind`/`debts.kind` values that are not defaults become pseudo types named `legacy-<md5(kind)>`, preserving distinct old categories instead of collapsing them into 'other'. Two backfills set `account_type_id` on every account, and the `DO` block raises if anything is still null before adding the `on delete restrict` foreign keys — a failed migration is safer than an account with a dangling type.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Ledger table and opening movement backfill",
+          "lineRange": [
+            176,
+            273
+          ],
+          "explanation": "`account_movements` is the new immutable ledger: space, account kind, account id/name, a signed amount, one of nine movement types, and an optional source transaction plus leg number. `idempotency_key` is globally unique and each writer builds it from space/account or transaction/leg so retries and double imports are no-ops; the checks forbid zero amounts for non-opening movements and restrict `transaction_leg` to 1/2. RLS is read-only for members and insert/update/delete is revoked from `public`, `anon` and `authenticated`, because only server-side functions should append. The opening backfill then writes each current balance as one 'opening' movement, subtracting already-applied transaction effects so the movement sum equals the stored balance instead of double counting it.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Two-leg transaction contract and listing RPC",
+          "lineRange": [
+            275,
+            402
+          ],
+          "explanation": "This is the contract that makes two-leg transactions representable. The replaced `transactions_balance_link_check` enforces that each leg has at most one linked account, that a purchase/transfer pairs two asset legs with opposite effects, that a repayment touches exactly one debt and only decreases it, that borrowing mirrors that, and that the same account cannot appear in both legs. `list_space_transactions` is the old list RPC rewritten to expose both legs and their account names, using a row-value cursor `(date, id)` and a 1..101 page limit so the UI can paginate without offsets. The `DO` block adds the `on delete set null` foreign keys for the second legs only when missing, keeping the migration re-runnable.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Validation and balance-write guards",
+          "lineRange": [
+            404,
+            555
+          ],
+          "explanation": "Trigger plumbing keeps the ledger and the denormalized balance columns honest. `validate_account_type` runs before insert/update of `account_type_id` or `space_id` and rejects a type from another space or of the wrong asset/liability kind — the classic way one family space's cash would silently inherit another account. `apply_account_movement` is an AFTER INSERT trigger on `account_movements` that adds the signed amount to `assets.value`/`debts.amount`, except for 'opening' and while the `app.legacy_balance_write` or `app.import_movement_history` settings are on; that guard is what lets legacy code and imports write balances directly without producing duplicate movements. The two capture functions then record an opening movement when a new asset or debt is inserted, again suppressed during imports.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Appending transaction legs",
+          "lineRange": [
+            557,
+            689
+          ],
+          "explanation": "`append_transaction_account_movement` is the single append path used by the transaction trigger: it resolves the account name from assets/debts in the given space, falls back to the most recent movement for that leg when the account has been deleted, and refuses to raise for a 'transaction' with an unknown account. `apply_transaction_balance_effect` on `transactions` is the complex half: it detects whether the balance-relevant columns changed, writes reversal movements for the old legs and fresh ones for the new legs with opposite signs, and short-circuits while `app.skip_transaction_movement` is set during bulk restores. Because it fires on INSERT/UPDATE/DELETE and returns the row the trigger should see, editing a transaction replays both legs as reversals plus new movements instead of mutating ledger history in place.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Type lifecycle and transfer writer",
+          "lineRange": [
+            695,
+            862
+          ],
+          "explanation": "This block covers the space-type lifecycle and the two movement-writing entry points. `create_space_finance_type` mints a `custom-<uuid>` code, rejects liquid liabilities and enforces the 60-character label, and is the only way new types are added; the archive and liquidity setters are narrow, re-checked updates that refuse archived rows and refuse to make a liability liquid. `record_account_movement` is the manual adjustment path: positive amount, explicit increase/decrease direction, a non-archived account lookup, and an 'adjustment' movement, so user edits never bypass the ledger. `record_account_transfer` is the atomic two-leg entry point for transfer/purchase/repayment/borrowing, validating the kind combinations, requiring both accounts to be active and different, inserting both rows with a shared `transfer_id` and returning it so a client can group or reverse the pair.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Account and movement listings",
+          "lineRange": [
+            864,
+            954
+          ],
+          "explanation": "Read-only RPCs for the account screens. `list_space_assets` and `list_space_liabilities` join each row to its finance type so the label and code travel with the value, respect `p_include_archived` and the same created_at/id cursor, and cap pages at 101. `list_space_balance_movements` pages the ledger itself by created_at/id for the movement-history view, and `search_space_accounts` performs a two-character-minimum prefix search over both kinds with a 25-row cap, returning the balance so the transaction form can show what will be affected.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Account search and financial summary",
+          "lineRange": [
+            956,
+            1107
+          ],
+          "explanation": "`get_space_financial_summary` is the broad aggregate behind the overview and dashboard: it builds transaction counts and income/expense totals for the whole space, then adds current asset/liability totals, liquid-only totals, per-type breakdowns as JSON arrays, net worth, the income/expense ratio and savings rate for the requested window, plus monthly debt repayment, borrowing and asset-purchase figures. The monthly figures deliberately union account movements with transaction-leg effects so both ledger entries and older single-leg transactions are counted once rather than twice. `month_categories` aggregates expense sums per category, and the function rejects null or more-than-32-day windows instead of returning silently wrong numbers.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Ledger-aware restore and grants",
+          "lineRange": [
+            1109,
+            1304
+          ],
+          "explanation": "`replace_financial_data` is the ledger-aware backup restore: it requires personal-space ownership, refuses to let backup ids collide with another space's records, and archives existing accounts instead of deleting them so their movement history survives. When movements are supplied it sets `app.import_movement_history`, subtracts each transaction's linked effects from the imported asset/liability values (because the backup already contains post-effect balances), suppresses the balance trigger for the imported transactions, and then inserts the movements verbatim with `on conflict do nothing`. A four-argument overload delegates to the five-argument version so older callers still work, and the closing block revokes EXECUTE from `public`/`anon` and re-grants only the RPC surface to `authenticated`.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "supabase/migrations/20261127000000_financial_ledger_reporting.sql": {
+      "overview": "The first reporting migration: it adds the account-link columns and balance-effect column to transactions with the trigger that keeps linked asset/debt balances in sync, creates the per-space category table seeded with eight Vietnamese labels and row-level security for members, and defines the list, summary and backup-restore RPCs. The tour's Reporting and Dashboard RPCs step treats this as the layer that turns ledger rows into the numbers the UI displays, and it is additive so existing transaction ids and category labels are preserved. Later dashboard and comparison migrations build directly on the functions defined here.",
+      "sections": [
+        {
+          "title": "Transaction link columns, checks and indexes",
+          "lineRange": [
+            1,
+            52
+          ],
+          "explanation": "Adds `linked_asset_id`, `linked_debt_id` and `balance_effect` to transactions and wires them with `on delete set null` foreign keys, plus the `transactions_balance_link_check` constraint requiring a valid effect whenever an account is linked. A `DO` block creates each constraint only if missing so the migration can be applied twice. Four indexes cover the common access paths: space/date, space/type/date, and the partial indexes on the two link columns.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Space category table and RLS",
+          "lineRange": [
+            54,
+            80
+          ],
+          "explanation": "`transaction_categories` is the per-space replacement for the free-text `category` string: type is income/expense, label is trimmed to 1-60 characters, and `is_archived` allows retiring a label without deleting it. A unique index on `(space_id, type, lower(label))` where not archived prevents duplicates that differ only in case, and a general index supports the admin listings. RLS gives members select/insert/update, while delete is revoked from everyone — deletion is mediated by the safe-removal function in a later migration.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Category seeding and auto-seed trigger",
+          "lineRange": [
+            82,
+            130
+          ],
+          "explanation": "`seed_transaction_categories` inserts the eight defaults (Ăn uống, Di chuyển, Nhà ở, Mua sắm, Khác, Lương, Kinh doanh, Khác) for a space and the trigger on `spaces` runs it for every new space. A cross-join backfills all existing spaces, so the app can rely on a label existing before the user picks one. The `on conflict do nothing` keeps this idempotent and leaves any user-customised labels intact.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Create and archive a category",
+          "lineRange": [
+            132,
+            176
+          ],
+          "explanation": "`create_transaction_category` and `archive_transaction_category` are `security invoker` functions that still check membership themselves, enforce income/expense and 1-60 character labels, and archive rather than delete. Archiving keeps historical transactions readable because the label is copied into the transaction row, and the unique index only blocks duplicates among active rows. The narrow surface exists so the client can validate and show a clear error instead of a raw constraint violation.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Balance-effect trigger",
+          "lineRange": [
+            178,
+            232
+          ],
+          "explanation": "`apply_transaction_balance_effect` is an AFTER INSERT/UPDATE/DELETE trigger on transactions that keeps the linked asset or debt balance in step with the transaction. It computes a sign from `balance_effect`, reverses the old leg's effect when the relevant columns change, then applies the new leg's effect and raises if the target is not in the transaction's space. The `app.replace_financial_data` guard short-circuits the trigger during backup restore, where the balances are supplied already adjusted, preventing the same effect being applied twice.",
+          "tourOrder": 9
+        },
+        {
+          "title": "List transactions RPC",
+          "lineRange": [
+            234,
+            287
+          ],
+          "explanation": "This replaces the five-argument `list_space_transactions` with a version whose 18-column `RETURNS TABLE` exactly matches its SELECT. The function checks membership, caps the page at 101, requires both cursor values together, and filters by type using a `(date, id)` row-value comparison for keyset pagination. The comment above the drop records why a plain `create or replace` would not work: PostgreSQL cannot replace a function when the OUT/row type changes, and no migration depends on the old signature.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Financial summary RPC",
+          "lineRange": [
+            289,
+            340
+          ],
+          "explanation": "`get_space_financial_summary` returns one JSON object for a space and period: transaction counts, total and period income/expense, asset/debt totals, cash-only value, and a per-category expense breakdown. It validates the window (non-null, end after start, at most 32 days) and uses `coalesce` so empty spaces return zeros rather than nulls. This is the base summary that the dashboard v2 and comparison functions extend rather than duplicate.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Backup restore with linked effects",
+          "lineRange": [
+            342,
+            406
+          ],
+          "explanation": "`replace_financial_data` is the four-argument restore used by the app's backup import: it requires ownership of a personal space, turns the `app.replace_financial_data` setting on while deleting and off while inserting, and subtracts each transaction's linked effect from the imported asset/debt values so the balances match what the backup recorded. Transactions are then inserted with their link columns, which the trigger would otherwise replay. The four-argument signature is intentional — the ledger-aware five-argument version arrives in the next migration.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Privilege cleanup and commit",
+          "lineRange": [
+            408,
+            420
+          ],
+          "explanation": "The closing block revokes EXECUTE on the new and replaced functions from `public`/`anon` and re-grants the RPC surface to `authenticated`. This keeps the pattern established in schema.sql: RLS and grants decide access, and direct function calls are limited to signed-in users. The trailing `commit` makes the whole migration atomic, so a failure leaves the database untouched.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "supabase/migrations/20261127120000_finance_dashboard_and_labels.sql": {
+      "overview": "The dashboard and labels migration adds renaming for categories and account types, a paginated liquid-asset listing, summary v2 with net cash flow and savings rate, a month-over-month comparison RPC, and the Vietnamese `format_change_text` helper used by the comparison view. It builds on the summary and category tables created by the earlier reporting migration, and the tour's Reporting and Dashboard RPCs step groups it with the comparison search-path fix. All functions are `security invoker` except where noted, with the same membership checks and 101-row caps as the rest of the API surface.",
+      "sections": [
+        {
+          "title": "Rename a category",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "`rename_transaction_category` lets a space member change a category's type and label in place, re-trimming the label and enforcing 1-60 characters and a valid type. It updates only active rows in the caller's space and raises when the category is missing or archived, so a stale client cannot resurrect a retired label. No transaction rows are touched because the label is not copied into them at write time in this schema's history.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Rename an account type",
+          "lineRange": [
+            30,
+            52
+          ],
+          "explanation": "`rename_space_finance_type` updates the label of an active type in the caller's space and raises if the row is missing or already archived. It is `security definer` like most mutations here, but the membership check and the space/archived filter still constrain the update to the caller's own catalog. Changing a label is safe for history because ledger rows store the account name, not the type label.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Liquid asset listing",
+          "lineRange": [
+            54,
+            86
+          ],
+          "explanation": "`list_space_liquid_assets` returns only non-archived assets whose finance type is marked liquid, joined to the type for label/code and liquidity flags. It uses the same created_at/id keyset cursor and 1..101 page limit as the other listings, with a default page size of 5 for the dashboard card. Filtering in SQL rather than in the client keeps the liquid total consistent with what the dashboard actually displays.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Summary v2 with ratios",
+          "lineRange": [
+            88,
+            111
+          ],
+          "explanation": "`get_space_financial_summary_v2` calls the base summary and adds `month_net_cash_flow`, `income_expense_ratio` and `savings_rate` derived from the period income/expense values. Ratios use `nullif(income, 0)` so a month with no income returns null instead of dividing by zero, and the base object is reused rather than recomputed. Keeping the base fields means clients can render either the simple or the rich summary from the same RPC family.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Month-over-month comparison",
+          "lineRange": [
+            113,
+            158
+          ],
+          "explanation": "`get_space_financial_summary_comparison` computes the previous month by shifting the window back one interval and calls the base summary twice, then returns both summaries plus variances, percentage changes rounded to one decimal, savings rate and expense ratio. The percentage fields use `nullif(previous, 0)` so a zero prior month yields null, while the text fields come from `format_change_text`, which handles zero-to-nonzero cases with Vietnamese phrasing. This is the RPC the analysis view calls for its month comparison card.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Change text formatter",
+          "lineRange": [
+            160,
+            185
+          ],
+          "explanation": "`format_change_text` produces the Vietnamese display string for a period change: 'Không thay đổi' when both values are equal or both zero, a '+value so với tháng trước' form when the previous value is zero and the current is not, and otherwise 'current so với tháng trước (+x%)' with the percentage formatted `FM990.0`. The explicit zero cases matter because the plain division path would produce null or a divide-by-zero error, and the `FM` format avoids leading blanks in the number. It is `stable` and `security invoker` because it is pure presentation logic.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Privilege cleanup and commit",
+          "lineRange": [
+            187,
+            198
+          ],
+          "explanation": "The final block revokes EXECUTE on the new functions from `public`/`anon` and grants only to `authenticated`, then commits. This keeps the RPC surface limited to signed-in members and makes the migration atomic. Note that `format_change_text` is not re-granted here because it was not granted to the public role in the first place; it is called internally by the comparison function.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "supabase/migrations/20261127140000_fix_comparison_search_path.sql": {
+      "overview": "A one-function repair: it recreates `get_space_financial_summary_comparison` with `public.format_change_text` fully qualified because the function deliberately runs with `search_path = ''`. Without the qualifier, PostgreSQL would fail at runtime with 'function format_change_text(numeric, numeric) does not exist' once the empty search path prevented unqualified resolution. The tour's Reporting and Dashboard RPCs step cites this migration as the example of schema-qualifying calls under an empty search path.",
+      "sections": [
+        {
+          "title": "Function signature and settings",
+          "lineRange": [
+            1,
+            13
+          ],
+          "explanation": "The file opens with a comment explaining the reason for the change, then recreates the comparison RPC with the same parameter list, return type and `security invoker`/`stable` characteristics. The key line is `set search_path = ''`, which pins the function to the schema-qualified objects it names. Keeping the signature identical means existing clients and grants keep working without another migration.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Body with schema-qualified formatter call",
+          "lineRange": [
+            15,
+            49
+          ],
+          "explanation": "The body is the previous logic unchanged: it calls the base summary for the current and shifted previous windows, extracts the four period amounts, and builds the result object with variances, rounded percentages, savings rate and expense ratio. The only behavioural difference is `public.format_change_text(...)` in the two text fields, which resolves under the empty search path. Everything else is schema-qualified already (`public.get_space_financial_summary`), so the function is now self-contained.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Privilege swap and commit",
+          "lineRange": [
+            51,
+            54
+          ],
+          "explanation": "The tail revokes EXECUTE from `public`/`anon` and re-grants it to `authenticated`, then commits. Re-granting is necessary because `create or replace` preserves the old ACL only when the function already exists with that ACL; here the replace keeps the previous grants, but the explicit revoke/grant makes the intent and the post-state unambiguous. The transaction block means a failure leaves the old definition in place.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql": {
+      "overview": "A small overload fix: the transaction trigger passes integer literals for its two movement legs, but `append_transaction_account_movement` is declared with `smallint`, so the call failed on type resolution. This migration adds an `integer`-parameter overload that simply forwards with an explicit `::smallint` cast, preserving the original helper signature for existing callers. The tour's Correctness Fixes and Payment Tracking step describes exactly this pattern of fixing a literal type error without changing the public helper.",
+      "sections": [
+        {
+          "title": "Overload signature",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "The file recreates `append_transaction_account_movement` with `p_leg integer` instead of `smallint` and the same eight other parameters, so the trigger's integer literals bind directly. It is `security definer` with `set search_path = ''` and a SQL body, keeping it a thin wrapper rather than duplicating the insert logic. The comment states the root cause: the trigger passes integer literals for the two legs.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Cast to the original smallint parameter",
+          "lineRange": [
+            20,
+            25
+          ],
+          "explanation": "The body forwards every argument to the canonical `smallint` version and casts `p_leg::smallint` at the call. That explicit cast is the whole fix: PostgreSQL can resolve `integer` to `smallint` here only because the target parameter is known, whereas the trigger's untyped literal had no unambiguous target. The wrapper means any other caller using the original signature still hits the original function, not a recursion.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Revoke, grant and commit",
+          "lineRange": [
+            27,
+            31
+          ],
+          "explanation": "The migration revokes EXECUTE on the new `integer` overload from `public`/`anon`/`authenticated` (the wrapper is internal plumbing) and commits. The original `smallint` function is left untouched, so both call paths remain valid and the ledger still records one row per leg. Because the file is a single `begin`/`commit`, a failed replace leaves the original helper in place.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "supabase/migrations/20261127150000_add_payment_method_to_transactions.sql": {
+      "overview": "A tiny additive migration that adds `payment_method` to transactions, constrained to 'cash' or 'bank' and defaulting to 'cash'. It gives the UI a payment method for every transaction without a backfill, and it is the first half of the payment-tracking work described in the Correctness Fixes and Payment Tracking step. The later migration adds the expense-target columns and makes the column `not null` explicitly.",
+      "sections": [
+        {
+          "title": "File header and transaction block",
+          "lineRange": [
+            1,
+            2
+          ],
+          "explanation": "The comment states the intent and the file opens a `begin` block, which matters even for a single ALTER because it makes the migration atomic and consistent with the other migrations in the project. No other objects are touched, so the change is safe to apply to a database with existing rows: the default fills them.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Column addition with constraint and default",
+          "lineRange": [
+            4,
+            7
+          ],
+          "explanation": "`alter table ... add column if not exists payment_method text check (payment_method in ('cash','bank')) default 'cash'` is re-runnable and self-describing: the check enforces the two allowed values at the database level and the default keeps existing rows valid without an UPDATE. The column is nullable in the DDL, so a client can insert without a value and receive 'cash'; the follow-up migration makes it explicitly not null.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Commit",
+          "lineRange": [
+            9,
+            9
+          ],
+          "explanation": "The final `commit` ends the transaction and makes the column change durable. There is no grant or revoke here because adding a column does not change function privileges.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql": {
+      "overview": "The second half of payment tracking: it adds `payment_method` (not null, cash default, cash/bank check), `expense_target` ('none'/'debt'/'asset'), and the two nullable target columns `target_debt_id` and `target_asset_id` with `on delete set null` foreign keys. This lets an expense declare which debt or asset it is meant to settle, which is what the tour's payment migrations describe. All four columns use `if not exists` so the file can be applied after the earlier payment-method migration without error.",
+      "sections": [
+        {
+          "title": "File header and transaction block",
+          "lineRange": [
+            1,
+            2
+          ],
+          "explanation": "The comment describes all four columns and the file opens a transaction block. Being additive, it changes no existing rows or function bodies, so it is safe to run on a database that already has the payment_method column from the previous migration.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Four idempotent column additions",
+          "lineRange": [
+            4,
+            8
+          ],
+          "explanation": "`payment_method` is re-declared as not null with the cash default and the cash/bank check, so this file also repairs any database where the earlier migration left it nullable. `expense_target` uses a three-value check defaulting to 'none', and `target_debt_id`/`target_asset_id` reference `debts(id)`/`assets(id)` with `on delete set null` so deleting a target clears the pointer instead of failing the delete. The single ALTER with four `add column if not exists` clauses keeps the whole change in one statement and one lock window.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Commit",
+          "lineRange": [
+            10,
+            10
+          ],
+          "explanation": "The closing `commit` makes the four-column change atomic. No privileges change, since the table's existing grants already cover the new nullable columns.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql": {
+      "overview": "The repair for SQLSTATE 42804: an earlier commit had added four columns to `list_space_transactions`' RETURNS TABLE but not to its SELECT list, so the function declared 22 output columns while returning 18 and every RPC call failed with datatype_mismatch. This migration recreates the function with a SELECT list that matches the declared return type, and re-applies the four columns idempotently in case the earlier migrations were not applied. The tour's Correctness Fixes step calls this out as the fix for a broken listing RPC.",
+      "sections": [
+        {
+          "title": "Problem statement and column repair",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "The comment block explains the bug precisely: 22 declared columns, 18 returned, datatype_mismatch on every call. The ALTER at the top re-adds `payment_method`, `expense_target`, `target_debt_id` and `target_asset_id` with `if not exists`, so the function's SELECT can reference them even on a project where the additive migrations were skipped. The foreign keys and defaults match the later payment migration exactly.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Drop and recreate with a matching signature",
+          "lineRange": [
+            18,
+            37
+          ],
+          "explanation": "The function is dropped and recreated rather than replaced because the column set is changing; the drop must come first or `create or replace` would fail on the differing OUT type. The new `RETURNS TABLE` lists all 22 columns in the same order the client expects, ending with the four linked-account name columns. The signature (space id, before-date, before-id, limit, type) is unchanged, so no client code needs to change.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Body, joins and keyset pagination",
+          "lineRange": [
+            38,
+            61
+          ],
+          "explanation": "The body repeats the standard validation: membership, a 1..101 page limit, both cursor values together, and a valid type filter. The SELECT pulls all 22 columns and left-joins the first-leg and second-leg assets and debts to return their names, which is why the output includes four `*_name` fields. Filtering uses the `(date, id)` row-value cursor and orders by date/id descending, so pagination stays stable when two transactions share a date.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Privilege swap and commit",
+          "lineRange": [
+            63,
+            66
+          ],
+          "explanation": "The tail revokes EXECUTE from `public`/`anon` and grants it to `authenticated`, then commits. This matches the pattern in the other migrations and ensures the repaired function is reachable only by signed-in members. The whole migration is atomic, so a failure leaves the broken function in place rather than a half-fixed definition.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "supabase/migrations/20261130100000_safe_category_type_removal.sql": {
+      "overview": "The safe-removal migration: `remove_transaction_category` and `remove_space_finance_type` check whether any live transaction or account still references the row, and only then decide between deleting it and archiving it. This is the conservative deletion policy the tour's Safe Removal and Archiving step describes — history and aggregates stay intact when data is still in use. Both are `security definer` with membership checks, and they return the action taken so the UI can report 'deleted' or 'archived'.",
+      "sections": [
+        {
+          "title": "Remove or archive a transaction category",
+          "lineRange": [
+            1,
+            40
+          ],
+          "explanation": "`remove_transaction_category` locks the category row with `FOR UPDATE`, requires membership, and then looks for any transaction in the same space with the same type and a case-insensitive trimmed label match. If one exists it sets `is_archived` and returns 'archived'; otherwise it deletes the row and returns 'deleted'. Archiving instead of deleting keeps the label available for any historical rows that reference it by string, and the lock prevents a concurrent insert from slipping between the check and the change.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Remove or archive an account type",
+          "lineRange": [
+            42,
+            79
+          ],
+          "explanation": "`remove_space_finance_type` follows the same pattern for the finance-type catalog: it locks the type, then checks both `assets.account_type_id` and `debts.account_type_id` in the caller's space. With at least one reference it archives and returns 'archived'; with none it deletes and returns 'deleted'. Because the catalog rows are referenced by accounts, archiving is the only safe option once an account exists — deleting would orphan or cascade depending on the constraint.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Privilege grants and commit",
+          "lineRange": [
+            81,
+            86
+          ],
+          "explanation": "The tail revokes EXECUTE from `public`/`anon` and grants both functions to `authenticated`, then commits. The two functions are the only new entry points; the existing create/archive/rename functions are unaffected. The transaction block makes the check-and-change atomic, which is important given the existence query right before the delete.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "supabase/migrations/20261130120000_remove_space_account.sql": {
+      "overview": "The account-removal migration adds `remove_space_account`, which deletes an unused asset or liability outright but archives it once it has any transaction or movement history. The header is explicit that this is additive: no existing rows, columns or functions are changed. The tour's Safe Removal and Archiving step describes the same rule as for categories — protect the ledger and dashboard aggregates while still letting users clean up.",
+      "sections": [
+        {
+          "title": "Signature, membership and row lock",
+          "lineRange": [
+            1,
+            25
+          ],
+          "explanation": "The function takes space id, account kind and account id, validates membership and that the kind is 'asset' or 'liability', then locks the target row in `assets` or `debts` with `FOR UPDATE`. Locking before the existence/history checks prevents a concurrent insert of a transaction from being missed, and the `account_found` flag turns a bad id into a clear 'Account not found' exception. The kind check is required because the rest of the function branches on it twice.",
+          "tourOrder": 11
+        },
+        {
+          "title": "History detection and archive branch",
+          "lineRange": [
+            27,
+            62
+          ],
+          "explanation": "The history test is deliberately broad: any non-opening movement for the account, or any transaction whose first or second link/target column references it (for assets: `linked_asset_id`, `linked_asset_id_2`, `target_asset_id`; for liabilities the debt equivalents). If anything matches, the account row is updated to `is_archived = true` and the function returns 'archived', leaving its opening movement and every historical transaction untouched. Checking the target columns as well as the link columns is what catches expenses that merely point at an asset or debt for settlement.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Delete unused account and its opening movement",
+          "lineRange": [
+            64,
+            73
+          ],
+          "explanation": "When there is no history, the opening movement row is deleted first and then the account row itself, so the ledger does not keep a dangling movement pointing at a missing account. Deleting the movement before the account also avoids any foreign-key surprise from a later migration that adds a ledger reference. The function returns 'deleted' so the caller can distinguish the two outcomes in the UI.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Privilege grants and commit",
+          "lineRange": [
+            76,
+            79
+          ],
+          "explanation": "The closing lines revoke EXECUTE from `public`/`anon` and grant it to `authenticated`, then commit. The revoke is required because new functions default to executable by PUBLIC; the grant keeps the RPC available to signed-in space members. The file's own header warns that it is additive, and the transaction block ensures the archive-or-delete decision cannot be partially applied.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "supabase/migrations/20261203000000_account_balance_history.sql": {
+      "overview": "The balance-history migration adds `list_account_balance_history`, a paginated per-account RPC that recomputes a chronological running balance from the movement ledger. The tour's Balance History, Audit Log and Hard Delete step describes it as the read path that proves the ledger's arithmetic: movements ordered by occurred_at, created_at and id with a window sum. It is a read-only RPC with membership checks and a three-value cursor so the history view can page without skipping or repeating rows.",
+      "sections": [
+        {
+          "title": "Signature and return shape",
+          "lineRange": [
+            1,
+            26
+          ],
+          "explanation": "The comment explains the purpose, and the function signature takes the space, account kind and account id plus an optional three-part cursor and a page limit. The return table exposes the movement's id, amount, type, note, occurred_at, created_at and a computed `running_balance`. Including both timestamps in the cursor is necessary because movements can share an occurred_at when they are inserted in one transaction.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Input validation and cursor rule",
+          "lineRange": [
+            27,
+            42
+          ],
+          "explanation": "The body checks membership, a non-empty account id, a valid account kind, a 1..101 page limit, and that either all three cursor values are null or all three are supplied (`num_nonnulls(...) in (0, 3)`). Rejecting a partial cursor avoids the classic bug where a client passes a stale timestamp and silently drops rows. The account-kind check also guards the comparison in the WHERE clause from being applied to the wrong table.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Running balance with window function",
+          "lineRange": [
+            44,
+            64
+          ],
+          "explanation": "The query filters movements to the exact space/kind/account, then computes `sum(amount) over (order by occurred_at, created_at, id rows between unbounded preceding and current row)` as the running balance. The explicit frame and the three-column sort make the result deterministic even with duplicate timestamps, and casting to bigint keeps the arithmetic exact. The outer query filters rows older than the cursor and orders descending, returning the newest page of a chronological history.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Privilege grants and commit",
+          "lineRange": [
+            66,
+            71
+          ],
+          "explanation": "The tail revokes EXECUTE from `public`/`anon` and grants it to `authenticated`, then commits. Because the function is `security invoker`, the caller still needs the underlying table privileges, which RLS and the grants in schema.sql already provide; the function-level check is the membership gate. The single transaction block keeps the definition change atomic.",
+          "tourOrder": 12
+        }
+      ]
+    }
+  }
+}

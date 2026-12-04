@@ -1,0 +1,31 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'file:scripts/build.js' has no edges (orphan)",
+    "Node 'file:server.js' has no edges (orphan)",
+    "Node 'file:test_migration.mjs' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 114,
+    "totalEdges": 110,
+    "totalLayers": 6,
+    "tourSteps": 15,
+    "nodeTypes": {
+      "table": 30,
+      "document": 3,
+      "file": 17,
+      "config": 3,
+      "function": 61
+    },
+    "edgeTypes": {
+      "migrates": 6,
+      "related": 16,
+      "configures": 4,
+      "documents": 7,
+      "contains": 67,
+      "exports": 1,
+      "calls": 1,
+      "tested_by": 8
+    }
+  }
+}
