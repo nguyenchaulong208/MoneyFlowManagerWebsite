@@ -1,0 +1,586 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "17e8603d9dc33ad6da4c5cf3e4efd6535fb8f75e",
+  "generatedAt": "2026-12-04T10:01:15.809Z",
+  "files": {
+    "ARCHITECTURE.md": {
+      "filePath": "ARCHITECTURE.md",
+      "contentHash": "95da817b30e10f585633f3249cdee062f2d17075f61cdf111295d60caf11336d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 368,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "15fce76de66b4af3fed68f4b95e9cb8543bc6301adf5961193aaaf3a40ee52ec",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 109,
+      "hasStructuralAnalysis": false
+    },
+    "app.js": {
+      "filePath": "app.js",
+      "contentHash": "1b25fc9da9f9005bd77c0541c08436a4055a26f342f08f7a8cee7a6084278af5",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2572,
+      "hasStructuralAnalysis": true
+    },
+    "comparison-chart.js": {
+      "filePath": "comparison-chart.js",
+      "contentHash": "c5af47e3a13b6aa918b7010f6e12da19dcf63070281ba4d023c69eaf271dd528",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 128,
+      "hasStructuralAnalysis": true
+    },
+    "index.html": {
+      "filePath": "index.html",
+      "contentHash": "360a743a7516ea5da009695f66d654b0f6c95074508ed1b6b6cef52c1b87f3a9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 363,
+      "hasStructuralAnalysis": false
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "f7bd48b1b1da8d3bf19cfd2809b65d6e6eecf02cad8fe0e8cd44a41eaef0b6ec",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 17,
+      "hasStructuralAnalysis": false
+    },
+    "scripts/build.js": {
+      "filePath": "scripts/build.js",
+      "contentHash": "c1762638a777751febdec6a542e97620fd71efcba49e714a2dd669880fc1d80a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 47,
+      "hasStructuralAnalysis": true
+    },
+    "server.js": {
+      "filePath": "server.js",
+      "contentHash": "cd56741ce451d136895eb4243e82c12f9776198140a2e83df7cf8d9990b673cb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": true
+    },
+    "src/functions/delete-transfer-transaction.sql": {
+      "filePath": "src/functions/delete-transfer-transaction.sql",
+      "contentHash": "45a141035a6c467ac66791c25beb764df7f40219bf76e6847cd648c0b49c50fd",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 71,
+      "hasStructuralAnalysis": false
+    },
+    "styles.css": {
+      "filePath": "styles.css",
+      "contentHash": "412d95a62116d9b7183bb4d52f165e602f835acb986aa5669715d3b53c04a968",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1157,
+      "hasStructuralAnalysis": false
+    },
+    "supabase-config.example.js": {
+      "filePath": "supabase-config.example.js",
+      "contentHash": "40a73c0bd1cf205acb842a997962dd789b3d3fa39f66c7293780cf13c33bcc63",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 7,
+      "hasStructuralAnalysis": true
+    },
+    "supabase/config.toml": {
+      "filePath": "supabase/config.toml",
+      "contentHash": "d0a26aa321a0d4483994cd460e8606a7851be69215804ac1ac57b70559357164",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 5,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/functions/send-invite/index.ts": {
+      "filePath": "supabase/functions/send-invite/index.ts",
+      "contentHash": "c39e9fa9c9f5055ea5dbd2dab6c9618cba904c8beddee7e0326fa1b981fe0aea",
+      "functions": [
+        {
+          "name": "response",
+          "params": [
+            "status",
+            "body"
+          ],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "safeAppUrl",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "https://esm.sh/@supabase/supabase-js@2",
+          "specifiers": [
+            "createClient"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 94,
+      "hasStructuralAnalysis": true
+    },
+    "supabase/migrations/20261127000000_financial_ledger_reporting.sql": {
+      "filePath": "supabase/migrations/20261127000000_financial_ledger_reporting.sql",
+      "contentHash": "2da05ab3e79958e5b4702823f92356ec1982bc05b9426344f76672166f30a7af",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 421,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127010000_account_movement_ledger.sql": {
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "contentHash": "dfeed077f101d0195f9139913d597f90328c2ded4c1ccc2c6cd46fa1c8673521",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1305,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127120000_finance_dashboard_and_labels.sql": {
+      "filePath": "supabase/migrations/20261127120000_finance_dashboard_and_labels.sql",
+      "contentHash": "36893440d7dcc6d60366e3be538d6504f4a40f719d9e23371147abb60fd72670",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 199,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql": {
+      "filePath": "supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql",
+      "contentHash": "358e31e3e345a19b13a6f45d980f802a32bebe00bc96b464bc29b683b91f3b5e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127140000_fix_comparison_search_path.sql": {
+      "filePath": "supabase/migrations/20261127140000_fix_comparison_search_path.sql",
+      "contentHash": "7f2515a8b50041c3ce44ae5143d8cf675eea06c15a63b16894d48b5f488539b7",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 55,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127150000_add_payment_method_to_transactions.sql": {
+      "filePath": "supabase/migrations/20261127150000_add_payment_method_to_transactions.sql",
+      "contentHash": "86544510205201df1ce415adc6430a43f83c60906f48ebb6833c7c46581cb114",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 10,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql": {
+      "filePath": "supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql",
+      "contentHash": "90c5c4253f5466ec8e06368995d2880ccadb2d62c6eaeeb89894e5735e65a7de",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 11,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql": {
+      "filePath": "supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql",
+      "contentHash": "84d50769a2105918072ea4ee7f1a200dcfdf4d8d56ec9d1c3fa5a6d6ccdbb080",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 67,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261130100000_safe_category_type_removal.sql": {
+      "filePath": "supabase/migrations/20261130100000_safe_category_type_removal.sql",
+      "contentHash": "32f4d56e7620fbae9adf8e5710830fb424c97c5f4230d1f0d455bc65091349de",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 87,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261130120000_remove_space_account.sql": {
+      "filePath": "supabase/migrations/20261130120000_remove_space_account.sql",
+      "contentHash": "bfbdeab46e0d5404ed3fddecf97e8e473cefa21a9788737cde3e19e7761782f7",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 80,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261203000000_account_balance_history.sql": {
+      "filePath": "supabase/migrations/20261203000000_account_balance_history.sql",
+      "contentHash": "f0a8aa55f9ad59478ced3ab516558344232293b093cfe3a63ec8aa07e43558b2",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 72,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql": {
+      "filePath": "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql",
+      "contentHash": "667bbed698029a8572c37755e8a0931c2e7aa285ac3733412d5aa85809665869",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 383,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261205000000_shared_transaction_history.sql": {
+      "filePath": "supabase/migrations/20261205000000_shared_transaction_history.sql",
+      "contentHash": "d9bfc100f034fcef51eefadb2c79a49f6bcc10eea2fdcb80e6dee060f4eccda6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 87,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/migrations/20261206000000_transfer_transaction_history.sql": {
+      "filePath": "supabase/migrations/20261206000000_transfer_transaction_history.sql",
+      "contentHash": "ae8eca5beefe12b4282b883af378d4b5e6d731aa78b25a5a5bb224a6fd99f118",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 194,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/schema.sql": {
+      "filePath": "supabase/schema.sql",
+      "contentHash": "d24db7cf36b0960701bb2eab1cbedaea1a5ed3cea5ec88388d2ca4a6d1171882",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 475,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/verification/ledger-parity.sql": {
+      "filePath": "supabase/verification/ledger-parity.sql",
+      "contentHash": "38790fe7b2e1128fddc2456b23fbe550b1eb794303d6ae6dd96b6deb29e39a6d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 48,
+      "hasStructuralAnalysis": false
+    },
+    "supabase/verification/rpc-diagnostics.sql": {
+      "filePath": "supabase/verification/rpc-diagnostics.sql",
+      "contentHash": "8a003e57a3826a41f39c717e9e4779af465e6b9177e30161a7625ee10ed986e1",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "test_migration.mjs": {
+      "filePath": "test_migration.mjs",
+      "contentHash": "63b015db846816ac3434b408d8a9ae304d9ba52da8200c7a219a35cd2758ffd1",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@electric-sql/pglite",
+          "specifiers": [
+            "PGlite"
+          ]
+        },
+        {
+          "source": "fs",
+          "specifiers": [
+            "fs"
+          ]
+        },
+        {
+          "source": "path",
+          "specifiers": [
+            "path"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 39,
+      "hasStructuralAnalysis": true
+    },
+    "tests/ledger.integration.test.mjs": {
+      "filePath": "tests/ledger.integration.test.mjs",
+      "contentHash": "97e0d358f6d3a45d38aed91f4b4a5b6ebfee4a32d3dd95c93d7f8bac4753098e",
+      "functions": [
+        {
+          "name": "extractFunction",
+          "params": [
+            "source",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "extractTable",
+          "params": [
+            "source",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "createLedgerDatabase",
+          "params": [],
+          "exported": false,
+          "lineCount": 124
+        },
+        {
+          "name": "insertAsset",
+          "params": [
+            "db",
+            "id",
+            "name",
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "insertDebt",
+          "params": [
+            "db",
+            "id",
+            "name",
+            "amount"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "insertTransaction",
+          "params": [
+            "db"
+          ],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "accountBalance",
+          "params": [
+            "db",
+            "table",
+            "column",
+            "id"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "financialSummary",
+          "params": [
+            "db"
+          ],
+          "exported": false,
+          "lineCount": 10
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "fs"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:url",
+          "specifiers": [
+            "fileURLToPath"
+          ]
+        },
+        {
+          "source": "@electric-sql/pglite",
+          "specifiers": [
+            "PGlite"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 961,
+      "hasStructuralAnalysis": true
+    },
+    "tests/ledger.test.js": {
+      "filePath": "tests/ledger.test.js",
+      "contentHash": "169040f9b3d5d1da4c77006f5637426070713fc0de0a4f8f16fcb20e01d430bc",
+      "functions": [
+        {
+          "name": "read",
+          "params": [
+            "file"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "splitTopLevelSqlList",
+          "params": [
+            "sql"
+          ],
+          "exported": false,
+          "lineCount": 24
+        },
+        {
+          "name": "assertOpeningBackfillShape",
+          "params": [
+            "table",
+            "accountKind"
+          ],
+          "exported": false,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 474,
+      "hasStructuralAnalysis": true
+    },
+    "tests/sharing.test.js": {
+      "filePath": "tests/sharing.test.js",
+      "contentHash": "c013bc667c3c34691183f7d14a64ac7e91abac42514c07241987abdaa89408d6",
+      "functions": [
+        {
+          "name": "read",
+          "params": [
+            "file"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 59,
+      "hasStructuralAnalysis": true
+    },
+    "tests/startup.test.js": {
+      "filePath": "tests/startup.test.js",
+      "contentHash": "f36de3c2d761ccfc7f805273af3253d0f59f2f140ba1b154420c80b9363e32f8",
+      "functions": [
+        {
+          "name": "never",
+          "params": [],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "createHarness",
+          "params": [],
+          "exported": false,
+          "lineCount": 183
+        },
+        {
+          "name": "flushPromises",
+          "params": [],
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1170,
+      "hasStructuralAnalysis": true
+    },
+    "tree.txt": {
+      "filePath": "tree.txt",
+      "contentHash": "05146c73a150460809cf4529edf42e4303f1b3fbcb6e4284fddb475113654fbe",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": false
+    },
+    "vercel.json": {
+      "filePath": "vercel.json",
+      "contentHash": "9f08e6e25cec17daa6d87542445ced86c856680945102130b2746de842ad7950",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 36,
+      "hasStructuralAnalysis": false
+    }
+  }
+}

@@ -1,0 +1,678 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T09:59:31Z",
+  "files": {
+    "ARCHITECTURE.md": {
+      "overview": "The Vietnamese system guide for the repository: it explains the vanilla HTML/CSS/JavaScript front end, the Supabase/Postgres/RLS back end, the page and dialog structure, the main frontend function flows, the data model and migration inventory, the sharing and invite flow, the test strategy, and build/secret handling. It ends with a list of discrepancies that must be verified before the deployment instructions are trusted. It is the architecture companion to README.md, and the tour uses it to orient a reader before any source file is opened.",
+      "sections": [
+        {
+          "title": "Scope, stack and run commands",
+          "lineRange": [
+            1,
+            54
+          ],
+          "tourOrder": 1,
+          "explanation": "The document opens by stating that it describes the tracked source rather than replacing the deployment guide, then lists the stack: plain HTML, CSS and JavaScript with a large IIFE in `app.js`, Supabase Auth/Postgres/PostgREST/RLS, a Deno/TypeScript Edge Function for invites, a static development server and a `dist` build. The `npm` block maps each script to its entry point (`server.js`, `scripts/build.js`, `node --check`, `node --test`), which is the quickest map of how the project is run and verified. The file tree is deliberately current and separates `schema.sql` from the migrations, and it calls out `test_migration.mjs` as an experimental script rather than part of the standard suite."
+        },
+        {
+          "title": "Overall architecture and data flow",
+          "lineRange": [
+            56,
+            87
+          ],
+          "tourOrder": 1,
+          "explanation": "The ASCII diagram shows the browser shell (`index.html`) plus styles, the Supabase CDN, the generated config, `comparison-chart.js` and `app.js`, with `app.js` acting as the coordinator that loads state, queries tables and RPCs, renders, and writes back through Supabase. The bottom of the diagram pushes the real enforcement into Postgres plus RLS, RPC authorization and triggers that update account balances. A separate path sends invite mail through the `send-invite` Edge Function using the caller's bearer token, calling `create_space_invite` and `revoke_space_invite` on failure. The prose afterwards makes the key architectural point: there is no router or component framework, `app.js` is the single orchestration layer, and the database/RLS boundary, not hidden UI controls, is what protects data."
+        },
+        {
+          "title": "UI structure and design system",
+          "lineRange": [
+            89,
+            122
+          ],
+          "tourOrder": 1,
+          "explanation": "The page tree nests the auth gate and `appContent` as the two top-level states, then lists the sidebar, topbar and space picker, the four pages (overview, transactions, assets, analysis), the mobile bottom navigation, the shared transaction/asset/debt form modal, and the settings modal with its account, family, category and data tabs. This mirrors the actual `index.html` markup, so the tree is a reading aid for the DOM contract the JavaScript binds to. The following paragraph explains that `styles.css` stores colors, spacing, radii and motion in CSS custom properties on `:root`, is organized by component and page rather than by preprocessor, and switches to bottom navigation below 900px with further breakpoints for small screens, modals and tables. It also notes the accessibility and motion choices: focus-visible rings, a skip link, scrollable history regions and reduced-motion support."
+        },
+        {
+          "title": "Entry, state and startup flow",
+          "lineRange": [
+            124,
+            145
+          ],
+          "tourOrder": 1,
+          "explanation": "This section describes the closure-based state in `app.js` (`data`, `activeUser`, `activeSpace`, `spaces`, filter and account-history state) and the startup chain: `initializeSupabase` registers `onAuthStateChange`, `checkAuthSession` races the session call against `withStartupTimeout`, and `handleSession` optionally accepts a pending invite, loads spaces, chooses the saved personal space or default, loads space data, navigates to overview, then renders connection state, everything and family management. It names the failure helpers (`rpcWithName`, `startupErrorCode`, `startupErrorMessage`, `failAuthStartup`) that add RPC names and PostgreSQL codes and surface retry actions. The three generation counters (`authGeneration`, `sessionCheckGeneration`, `spaceSwitchGeneration`) are highlighted as the mechanism that prevents an older response from overwriting a newer login or space switch."
+        },
+        {
+          "title": "Data helpers, loading and rendering",
+          "lineRange": [
+            147,
+            181
+          ],
+          "tourOrder": 1,
+          "explanation": "The helper list covers the validation wrappers (`financialNumber`, `financialArray`, `financialObject`), VND and ratio formatting, the money input parser/formatter that preserves the caret and refuses silent decimal rounding, local-date conversion, `escapeHtml`, `mergeLabeledAmounts` for duplicate category labels, and backup `validateData`. The loading block then shows `loadSpaceData` fanning out transaction pages, the visible-transaction summary, assets, liabilities, liquid assets, categories, finance types and the two summary RPCs, followed by the `renderAll` fan-out to the six renderers. It explains that keyset loaders are used for normal browsing while `fetchAllTransactions`, `fetchAllAccounts` and `fetchAllMovements` exist only for full backup export, and that reload, load-more-account and load-more-history handlers drive incremental pages."
+        },
+        {
+          "title": "Transactions, history and reports",
+          "lineRange": [
+            183,
+            238
+          ],
+          "tourOrder": 1,
+          "explanation": "The transaction flow is traced from `openForm`/`editItem` through `renderTransactionFields`, `pendingTransactionLinks` and `buildBalanceLinks` to `assertSufficientBalances` and the `#financeForm` submit, which chooses between the transfer RPC, a transaction insert/update, or an asset/debt insert/update whose database trigger writes `account_movements`. The rules stated here are the ones a reader needs before editing the form: an expense or income may be unlinked, a purchase/sale or borrow/repayment creates a counterpart leg rather than a second ledger entry, edits reverse the old effects before writing new ones, and a direct balance change becomes a separate audit adjustment instead of a fake transaction. The history and report half explains that account history comes from `list_account_balance_history` with a server-computed `running_balance` that the client never recalculates from the visible page, while transaction history uses `list_visible_space_transactions` with source-space attribution and pairs movements sharing a `transfer_id` into one row; analysis then calls the summary v2 and comparison RPCs and hands the result to `FinanceComparisonChart.render`."
+        },
+        {
+          "title": "Family, settings, backup and authentication",
+          "lineRange": [
+            240,
+            263
+          ],
+          "tourOrder": 1,
+          "explanation": "This block covers the family UI: `switchSpace` loads the target space before committing it so a failure leaves the old space in place, `refreshSpaces` reloads after create/join/delete, and `renderFamilyManagement` queries membership plus the caller's own role, renders shareable accounts through `list_shareable_accounts`, lists invites for managers only, and exposes the membership/invite/role RPCs. The category and finance-type managers are described as create, rename, remove and archive operations whose writes go through RPCs so membership and reference checks happen server-side, with used configurations archived rather than deleted. The backup/authentication bullets cover `replaceCloudData` being restricted to a personal space, v2 JSON export with all pages, import filtering out adjustment movements and validating before replacement, the email/password and Google auth forms, and the dialog/focus helpers that manage open and close behavior."
+        },
+        {
+          "title": "Data model and SQL responsibilities",
+          "lineRange": [
+            265,
+            315
+          ],
+          "tourOrder": 1,
+          "explanation": "The data-model tree starts from `auth.users` through `spaces` to membership, transactions, the two-sided `account_movements` ledger, assets, debts, categories, finance types, the adjustment log and space invites, making the space scope explicit. It stresses that `schema.sql` is only the baseline for spaces, membership, invites, the simple transactions/assets/debts tables, RLS and space-management helpers, while the ledger, categories, finance types, report RPCs and extra columns arrive through migrations, so running the baseline alone is insufficient for the current front end. The following two blocks inventory the SQL function groups (space creation/authorization, membership and invites, category/type maintenance, ledger capture and application, paginated reads, summaries, and deletion/restore) and note that security-sensitive RPCs check `auth.uid()` and membership, cap page sizes, are granted to `authenticated`, and pin `search_path`. The migration list then gives the timestamp order with a one-line purpose for each of the thirteen migrations, and closes with the rule that applied migrations are never edited in place."
+        },
+        {
+          "title": "Sharing, testing, build and known discrepancies",
+          "lineRange": [
+            317,
+            367
+          ],
+          "tourOrder": 1,
+          "explanation": "The sharing section summarizes cross-space history, transfer rollups, the rule that dashboard/report totals stay scoped to the selected space, the share RPCs used by the UI, and the `send-invite` function's bearer-token, RPC and Resend flow with revocation on email failure. The testing block maps each test file to what it exercises: a DOM/mock-Supabase startup suite, a static ledger contract suite, a PGlite integration harness that executes real migration SQL, and static RLS/invite/edge-function guards, while noting that none of them replaces a real Supabase run, full migration history or parity checks. The build section repeats the local-config, environment-variable, four-file copy and security-header rules and reaffirms that RLS, not the bundle, is the data boundary. The closing list is explicitly a verification checklist: `tree.txt` is stale, README references files absent from this checkout (`20261130120000_finance_dashboard_and_labels.sql`, `20261201000000_shared_accounts.sql`, `tests/shared-accounts.integration.test.mjs`), the frontend calls share RPCs whose migration is missing, the edge function is deployed but not invoked from the current UI, and `schema.sql` alone cannot support the current client."
+        }
+      ]
+    },
+    "README.md": {
+      "overview": "The Vietnamese getting-started and operations manual for Dòng Tiền: it covers running the static app, creating and migrating a Supabase project, Google OAuth, the invite email flow through the `send-invite` Edge Function and Resend, sharing personal accounts into a family, Vercel deployment, and the transaction/ledger/report semantics. It is written for a project owner rather than a reader of a single file, so it mixes setup commands, operational warnings and product behavior. The tour uses it as the first context document together with ARCHITECTURE.md and tree.txt.",
+      "sections": [
+        {
+          "title": "Running the app",
+          "lineRange": [
+            1,
+            15
+          ],
+          "tourOrder": 1,
+          "explanation": "The introduction defines the product as a plain HTML/CSS/JavaScript personal finance app for income, expenses, assets and debts, with email/password or Google sign-in and all authenticated financial data stored in Supabase. It explains the space model: each account has a private space and can join a family space, and only data created in a newly shared family space is visible to that family's members. The run block requires Node.js 18 or newer and `npm start` on port 3000, with `npm run check` and `npm test` available for syntax and regression checks; it notes that the app shows no ledger until authenticated, that JSON backup/restore lives in Settings, and that old browser-local data can be promoted into a private space after login."
+        },
+        {
+          "title": "Creating and migrating a Supabase project",
+          "lineRange": [
+            17,
+            27
+          ],
+          "tourOrder": 1,
+          "explanation": "This is the operational core: new projects run `supabase/schema.sql` once, while existing projects must be backed up, record row counts and balance totals for `transactions`, `assets` and `debts`, then apply migrations in timestamp order through the Supabase CLI (`supabase link`, `migration list`, `db push`) or the SQL Editor with `migration repair` only after a file completes and post-migration checks pass. It warns that failed or partial files must not be marked applied, that the two `20261127000000` and `20261127140000` migrations have specific failure modes (a transaction-wrapped function swap and a locked-`search_path` formatter error producing SQLSTATE 42883), and that `20261127000000` must be re-run whole rather than patched. It also covers using the public anon/publishable key only, copying the example config for local use, configuring Site URL and exact redirect URLs, and moving legacy browser data into the private space from Settings."
+        },
+        {
+          "title": "Google OAuth setup",
+          "lineRange": [
+            29,
+            33
+          ],
+          "tourOrder": 1,
+          "explanation": "The Google section is a provider-configuration checklist: create a Web application OAuth client, add the production domain, localhost and each permitted Preview origin as Authorized JavaScript origins, enable Google in Supabase Auth with the client ID and secret, and add Supabase's exact `/auth/v1/callback` URI to Authorized redirect URIs. It warns that the client secret belongs only in Supabase and must never be committed, and that users may need email confirmation before accepting a family invitation. This is configuration guidance, not application code, but it explains why the auth forms can fail in ways that look like network problems."
+        },
+        {
+          "title": "Invite email and family-sharing safety rules",
+          "lineRange": [
+            35,
+            50
+          ],
+          "tourOrder": 1,
+          "explanation": "This paragraph states the security model in one place: RLS limits every query to the caller's memberships, invite links carry a random 256-bit token stored only as a SHA-256 digest, links are single-use, expire after seven days and can be revoked, and only a verified account whose email matches the recipient can accept. It caps active invites per space at 50 and restricts invite/member management to owners and admins, with space deletion and role changes reserved for the owner; members can read, add, edit and delete data inside the family, while backup/restore/full deletion remain private-space operations. The invite mail is sent by the `send-invite` Edge Function through Resend with no service-role key in the client or function, and if Resend fails the invite is revoked automatically; a share link can also be created without email once RLS/RPC confirm the creator is an owner or admin."
+        },
+        {
+          "title": "Sharing personal accounts into a family",
+          "lineRange": [
+            52,
+            63
+          ],
+          "tourOrder": 1,
+          "explanation": "This block explains the `account_shares` feature introduced by `20261201000000_shared_accounts.sql`: members check personal-space assets or debts to share them with the family, and the shared account keeps a single balance that every space sees, with activity from another space labeled with its source. Transactions from any space the user belongs to appear in history with the source space name, but only the account owner can edit or delete a shared item, while the owner or a family owner/admin can remove the share. Unsharing stops new family transactions from linking to the account, old transactions remain deletable and restore the balance, removing a member drops the accounts they shared, and deleting a family space does not reverse personal-space transactions but moves their activity back to the private space with the family as source. It points to `tests/shared-accounts.integration.test.mjs` as the full two-user coverage."
+        },
+        {
+          "title": "Enabling Resend for the first time",
+          "lineRange": [
+            65,
+            71
+          ],
+          "tourOrder": 1,
+          "explanation": "The first-run Resend checklist walks through creating a Resend account, verifying a domain with its DNS records until Verified, and noting that unverified domains can only send to the Resend sign-up address for testing. The sending key is created with Sending access and stored only in Supabase secrets, then `secrets set` and `functions deploy send-invite` are run with `RESEND_API_KEY`, `INVITE_FROM_EMAIL` and a trusted `PUBLIC_APP_URL`. It then repeats the Supabase Site URL and `/**` redirect URL setup, and describes the in-app path from creating a family space to inviting an email, with the safe-link fallback when the Edge Function has not been deployed."
+        },
+        {
+          "title": "Vercel deployment and the security boundary",
+          "lineRange": [
+            73,
+            80
+          ],
+          "tourOrder": 1,
+          "explanation": "The deployment section says to import the repository with the Other preset, `npm run build` and `dist` as the output directory, then add only the public `SUPABASE_URL` and `SUPABASE_ANON_KEY` as environment variables for Production and needed Previews, since the build refuses secret-shaped values. It notes that Supabase Auth URLs and Google OAuth must be configured per usable domain, that `PUBLIC_APP_URL` must match the domain used for invite links, and that the Edge Function is deployed separately with the CLI before redeploying when env vars or domains change. It closes by making RLS the data boundary rather than UI filtering, requiring every record to belong to a `space_id` visible only to its members, and scoping `npm test` to important client/schema/edge-function guards while real login, OAuth, RLS and email checks need configured projects."
+        },
+        {
+          "title": "Transactions, balances and reports",
+          "lineRange": [
+            82,
+            108
+          ],
+          "tourOrder": 1,
+          "explanation": "The final semantics block describes keyset-paginated transactions, accounts and movements with a 25-result cap on linked-account search, history that can include transactions from every space the user belongs to with source labels, and transfers rendered as one row with source/destination accounts that do not affect income, expenses or net cash flow. Dashboard and report aggregates are computed per selected space by database RPC with membership checks rather than summed from loaded pages, and list-level counts/totals cover all member spaces. It then covers ledger contents and the single write form's three tabs, the explicit rules for purchases, sales, borrowing, repayment and transfers, unlinked transactions, negative-balance blocking, the `remove_space_account` hard-delete behavior, and the rule that one real event is recorded once. The later paragraphs cover per-space category/type configuration with archival instead of deletion, backup v2 contents and v1 restore limits, personal-space-only full restore that does not clear existing movements, immutable migrations with no down steps, the PGlite test harness's scope and its explicit non-coverage of full migrations/RLS/production data, and the `PGRST202` troubleshooting path using `rpc-diagnostics.sql` before any schema-cache reload."
+        }
+      ]
+    },
+    "tree.txt": {
+      "overview": "A short, stale Vietnamese snapshot of the repository shape taken from an earlier commit: it records an older app.js size (1,935 lines) and an older stylesheet (649 lines), nine migrations ending at `20261130100000`, and a `supabase/verification` folder that no longer matches the current files. The tour treats it as a rough map only, and ARCHITECTURE.md explicitly flags it as outdated. Reading it is useful for seeing the intended top-level grouping, not for current counts.",
+      "sections": [
+        {
+          "title": "SPA entry, server and build",
+          "lineRange": [
+            1,
+            4
+          ],
+          "tourOrder": 1,
+          "explanation": "The first entries describe the three web assets as a pure SPA with no framework (`index.html`, `styles.css`, `app.js`), followed by the local static server on port 3000, the build script, and Vercel's `npm run build` to `dist`. The build description is the most informative line: it checks environment variables, blocks a service-role key, copies to `dist/` and generates `supabase-config.js`. That matches the real build pipeline and shows the intended split between local development and production packaging."
+        },
+        {
+          "title": "Config example and assets",
+          "lineRange": [
+            5,
+            7
+          ],
+          "tourOrder": 1,
+          "explanation": "The next three lines list the browser config template, the app icon and the start of the `supabase/` directory with `config.toml`. The template entry is the file readers are told to copy and fill in, and the icon entry is the only asset in the snapshot. The `config.toml` reference is the Supabase CLI project configuration, which pairs with the Edge Function deployment instructions elsewhere."
+        },
+        {
+          "title": "Supabase internals in the snapshot",
+          "lineRange": [
+            8,
+            13
+          ],
+          "tourOrder": 1,
+          "explanation": "This block shows the baseline schema, the `send-invite` Edge Function, a migrations folder described as nine files from `20261127000000` to `20261130100000` with the ledger migration as the largest at 1,304 lines, and a verification folder containing `ledger-parity.sql` and `rpc-diagnostics.sql`. The migration count and end date are the main staleness signals, since the real repository continues with later migrations for account history, hard deletes and shared/transfer history. It is still useful for seeing that migrations are timestamped and that a parity query is part of the release process."
+        },
+        {
+          "title": "Tests and experimental script",
+          "lineRange": [
+            14,
+            15
+          ],
+          "tourOrder": 1,
+          "explanation": "The final two entries list the tests directory (startup, ledger, the PGlite integration suite, and sharing) plus `test_migration.mjs`. That lone script is the repository's ad-hoc migration probe rather than a maintained test, which is why the architecture guide treats it separately."
+        }
+      ]
+    },
+    "index.html": {
+      "overview": "The 362-line static shell that defines the DOM contract for the whole app: a login gate, a sidebar/topbar/space picker, four pages (overview, transactions, assets, analysis), an account-list dialog, a bottom navigation bar, a transaction/asset/debt form modal, and a four-tab settings modal. It loads the Supabase UMD build, the generated `supabase-config.js`, `comparison-chart.js` and `app.js` at the end of the body, so markup is deliberately separated from behavior. It is the first file to read after the docs because every selector and data attribute the JavaScript uses is visible here.",
+      "sections": [
+        {
+          "title": "Document head and authentication gate",
+          "lineRange": [
+            1,
+            27
+          ],
+          "tourOrder": 2,
+          "explanation": "The head declares Vietnamese language, viewport, no-referrer, theme color and a page description, loads the IBM Plex Sans font from Google Fonts with preconnect hints, and links the local stylesheet plus the app icon. The body opens with a skip link and the full-screen auth gate, which is a card containing the brand mark, an aria-live status title and message, and two hidden actions: a primary settings/login button and a retry connection button. These elements are the contract for `renderConnection`, which toggles `hidden`, text and the error state depending on configuration, session and loading state."
+        },
+        {
+          "title": "App layout, sidebar and topbar",
+          "lineRange": [
+            28,
+            57
+          ],
+          "tourOrder": 2,
+          "explanation": "The app layout is a CSS grid with a sticky sidebar and a main shell. The sidebar holds the brand, a navigation caption, four nav buttons for overview/transactions/assets/analysis (each with an inline SVG icon), and a profile button at the bottom that opens settings and shows the account status line. The topbar repeats a brand link, exposes the space picker `select` (hidden until there are at least two spaces), a settings icon button, and two status regions for cloud and storage notices that `app.js` fills and hides dynamically."
+        },
+        {
+          "title": "Overview page",
+          "lineRange": [
+            59,
+            117
+          ],
+          "tourOrder": 2,
+          "explanation": "The overview page contains the heading and add-transaction button, a large net-worth balance card with its icon and value IDs, two KPI cards for total asset value and total debt that each include a type breakdown container, and a four-card monthly row for income, expenses, savings rate with a progress bar, and net cash flow. A recent-transactions card provides the `#recentTransactions` container and a link to the full transactions page. Every ID in this block is written by `renderOverview`, including the compact money values and the savings bar width."
+        },
+        {
+          "title": "Recent items and transactions page",
+          "lineRange": [
+            119,
+            140
+          ],
+          "tourOrder": 2,
+          "explanation": "The recent-transactions wrapper closes the overview section and begins the transactions page, whose heading has a plus button that opens the transaction form. A summary card shows the filtered count and a net/transfers total, a filter row offers all/income/expense/transfer, the transaction list container sits below, and a hidden load-more button appears when the current page is not full. The filter buttons and load-more button are wired in `app.js` through `data-filter` and the load-more handler."
+        },
+        {
+          "title": "Assets and debts page",
+          "lineRange": [
+            142,
+            164
+          ],
+          "tourOrder": 2,
+          "explanation": "This page has two summary cards side by side: assets with an add button, a total, an `#assetList` container and a list button, and debts with the analogous structure plus due-date awareness. Below them is the account-history section with a heading, current-balance line, a account picker select, a content container and a hidden load-more button. `renderAssets` populates the lists, totals, list-button labels and picker options, and `renderAccountHistory` renders the selected account's movement table."
+        },
+        {
+          "title": "Analysis page",
+          "lineRange": [
+            166,
+            204
+          ],
+          "tourOrder": 2,
+          "explanation": "The analysis page has a month picker in the header, a health panel with current net worth, expense/savings/reserve/debt ratios and an empty-state message, a balance-mix panel for asset and liability composition with horizontal bars, a comparison panel whose chart container is filled by `FinanceComparisonChart.render`, an activity metrics row for debt repayments, borrowing and asset purchases, and a category spending list. The period input drives `reportPeriod()` and reloads data on change, while the remaining containers are all rendered from `data.summary` and `data.comparison`."
+        },
+        {
+          "title": "Account list, nav and form modal",
+          "lineRange": [
+            208,
+            245
+          ],
+          "tourOrder": 2,
+          "explanation": "This block closes the main shell and adds the account-list dialog (title, close button, body container and load-more button), the fixed mobile bottom navigation that mirrors the four pages, and the form modal. The modal contains a backdrop, the `#financeForm` with a title, a three-way transaction type group, an amount input, and conditional containers for transaction fields, asset fields and debt fields, plus help text, an error paragraph and the submit button. Field visibility and labels are toggled by `openForm`, `editItem` and `renderTransactionFields`, and the `data-close-form` buttons wire to `closeForm`."
+        },
+        {
+          "title": "Settings modal with four tabs",
+          "lineRange": [
+            247,
+            356
+          ],
+          "tourOrder": 2,
+          "explanation": "The settings modal is a full dialog with a header, a tab list (account, family, categories, data) using ARIA tab/tabpanel semantics, and four panes. The account pane holds connection status, the auth form with email/password and Google sign-in, signed-in controls and the local-data upload action. The family pane has the create/join forms, space management, invite-link result, shareable-account checklist, member list, invite list and destructive family-space deletion. The categories pane adds category and finance-type creation forms plus their managers, and the data pane offers export, import with a hidden file input, and clear-data actions. Tab switching and keyboard arrow navigation are handled in `app.js`."
+        },
+        {
+          "title": "Script loading order",
+          "lineRange": [
+            357,
+            362
+          ],
+          "tourOrder": 2,
+          "explanation": "The body ends with four classic script tags in dependency order: the Supabase JavaScript SDK from jsDelivr, `supabase-config.js` (generated at build time or copied locally), `comparison-chart.js`, and `app.js`. This order is load-bearing because `app.js` expects `window.supabase`, `window.SUPABASE_CONFIG` and `window.FinanceComparisonChart` to already exist; the build script copies the first, third and fourth files and generates the second. There is no module bundler or a type=module attribute in the document, which is why the app is organized as an IIFE and why the chart is UMD."
+        }
+      ]
+    },
+    "styles.css": {
+      "overview": "A 1,156-line hand-written stylesheet implementing the design system and layout for the Vietnamese single-page app: CSS custom properties for color, spacing, radius and motion, a two-column desktop layout that collapses to bottom navigation, balance/KPI/stat cards, transaction and account rows, bottom-sheet modals, the account-history table, the SVG comparison chart's classes, and breakpoints down to 360px with safe-area and reduced-motion handling. It is written directly by component and page with repeated overrides rather than a preprocessor, so later blocks deliberately refine earlier ones. The tour uses it alongside `index.html` to make the markup's styling contract legible.",
+      "sections": [
+        {
+          "title": "Design tokens and base reset",
+          "lineRange": [
+            1,
+            30
+          ],
+          "tourOrder": 2,
+          "explanation": "The `:root` block defines the light color scheme and the full palette: background, surface and soft surface, ink and muted text, lines, a deep blue primary with its soft variant, positive and danger pairs with soft backgrounds, a gold accent, a soft shadow, a focus color, three radii, a five-step spacing scale and a 140ms motion duration. Everything downstream references these variables, which is why changing one token restyles cards, buttons and charts without touching selectors. The following lines set the box-sizing rule, smooth scrolling, body typography and font stack, inherited form fonts, pointer cursors, and the global focus-visible ring used by buttons, inputs, links and tabindex elements."
+        },
+        {
+          "title": "Layout shell, sidebar and navigation",
+          "lineRange": [
+            32,
+            156
+          ],
+          "tourOrder": 2,
+          "explanation": "This block builds the desktop skeleton: a two-column grid with a 248px sidebar and a fluid main area, a sticky full-height sidebar with branding, nav caption, four nav buttons and a profile button, plus the app shell's max-width and padding. It defines the page switcher (hidden unless `.active`), page headings and eyebrows, the large gradient net-worth balance card with decorative orbit circles and its responsive value size, and the two-column wealth KPI grid with asset/liability type breakdowns. It also introduces stat cards, the four-card monthly row with a savings track, recent transaction rows with income/transfer icon states, empty states and the first modal/form styling that the later refinement blocks adjust."
+        },
+        {
+          "title": "Controls, lists and dialog primitives",
+          "lineRange": [
+            157,
+            239
+          ],
+          "tourOrder": 2,
+          "explanation": "This section covers the smaller reusable controls: load-more buttons, form help and hint text, small success/danger buttons, item rows with icons, amounts and row actions, movement rows, liquid-type toggles, period cards and panels, category rows with share bars, and the cloud/storage notice banners. It then establishes the modal system: hidden-modal handling, a full-screen backdrop, a bottom-sheet form and settings panel with a drag handle, a three-way segment control, form labels/inputs, the amount input's larger type, the submit button, and the account/family cards inside settings. Finally it styles the auth gate card, the topbar space picker, family cards, inline forms, invitation-link results and member rows used by the family tab."
+        },
+        {
+          "title": "Family lists, actions and first breakpoints",
+          "lineRange": [
+            240,
+            340
+          ],
+          "tourOrder": 2,
+          "explanation": "These rules refine the family UI: member rows with manager labels/types, shareable-account checkboxes, remove buttons, danger actions and the Google sign-in button, then the settings tab strip and settings-panel typography, action rows and version line. A 650px block adjusts the auth card, space picker and inline forms for narrow screens. The following rules add action-row and danger-row styling, the centered version note, and a set of breakpoints: a 1250px increase in shell padding, a 980px narrower sidebar and shell, a 680px switch to a single column with the sidebar hidden, a fixed bottom navigation with safe-area padding, and a 370px tweak that reduces balance size and hides the date chip. A reduced-motion block immediately disables smooth scrolling and shortens animations."
+        },
+        {
+          "title": "Dashboard and control polish",
+          "lineRange": [
+            342,
+            576
+          ],
+          "tourOrder": 2,
+          "explanation": "This large refresh block restyles the dashboard with a radial page background, a 256px sidebar, a bottom-bordered topbar, larger headings and a re-colored balance card with a pseudo-element ring and blue KPI icons. It adds responsive breakdowns, hover states for rows and items, polished primary/secondary/icon/text buttons, form input focus and hover states, and a distinct auth-gate and modal backdrop. Breakpoints at 980px, 680px and 370px then collapse the four stat cards to two, make the wealth KPI grid single-column, convert asset/debt list rows into an icon/main/actions grid, and adjust bottom-sheet padding. The block ends just before the transaction-form-specific and settings-specific rules."
+        },
+        {
+          "title": "Transaction form and settings shell",
+          "lineRange": [
+            578,
+            720
+          ],
+          "tourOrder": 2,
+          "explanation": "This block implements the form-specific affordances: a three-column segment, a ledger preview box that shows expected balance changes with up/down colors, and form-help visibility rules. It then styles the settings dialog as a fixed-height flex column with a sticky tab strip, a scrollable settings body, and responsive breakpoints at 720px (centered 640px dialog), 719px (full-height phone sheet) and 480px (tighter padding), plus a minimum-width padding override. The settings-polish rules tune the tabs, cards, category/finance-type add forms, manager lists, family sections, action rows and the fixed-size dialog header/body split, ending before the family bounded-list rules."
+        },
+        {
+          "title": "Final UI refresh and mobile layout",
+          "lineRange": [
+            722,
+            898
+          ],
+          "tourOrder": 2,
+          "explanation": "The 'UI/UX Pro Max refresh' restates the visual language with a 248px sidebar, larger nav targets, hidden duplicate topbar brand on desktop, a flat primary balance card, positive/danger icon treatment, and consistent button/field radii. A 900px breakpoint hides the sidebar, shows the topbar brand and space picker, and fixes the four-item bottom navigation, while a 560px breakpoint enlarges body text, stacks the wealth grid and transaction-row actions, and sets the phone form/settings dimensions. These rules sit after the earlier overrides so the later, more deliberate visual pass wins where both apply, which is why the file reads as a series of refinements rather than a clean cascade."
+        },
+        {
+          "title": "Small-screen adjustments and account history table",
+          "lineRange": [
+            900,
+            1011
+          ],
+          "tourOrder": 2,
+          "explanation": "This block continues the phone layout: 560px padding and form/settings sizing, a 360px block that shrinks balances and hides long labels, a landscape short-viewport rule that compacts the bottom nav, and a second reduced-motion block. The main addition is the account-history feature: a picker, a bounded scroll container, and a table with sticky headers on wide screens that reflows into labeled card rows below 680px using `data-label` attributes generated by the JavaScript. This is the CSS counterpart to `renderAccountHistory` and explains why the table markup includes `data-label` on every cell."
+        },
+        {
+          "title": "Comparison chart, analysis and account summary",
+          "lineRange": [
+            1013,
+            1156
+          ],
+          "tourOrder": 2,
+          "explanation": "The final block styles the comparison chart surface and its SVG classes (grid, zero line, axis and x labels, bars in two period colors, zero-point markers, legend swatches and the empty-state message), plus an analysis panel with health signals, balance-mix rows and tracks, and activity metrics. It then adds the account summary grid on the assets page, compact summary rows that hide icons and actions, the account-list dialog, and the shared 'show more' disclosure styles for breakdowns, balance mixes and category lists. A 680px breakpoint makes the account summary single-column, reflows the history table into cards, narrows the dialog, and stacks the activity metrics. These rules are consumed by both `comparison-chart.js` and the `renderAccountHistory`/`renderAssets` output."
+        }
+      ]
+    },
+    "comparison-chart.js": {
+      "overview": "A dependency-free UMD helper that renders an accessible SVG income, expense and net cash-flow comparison for a current and an optional previous period, returning an HTML figure string rather than touching the DOM itself. `app.js` calls its `render` export from the analysis view, so the chart can be dropped into the `#comparisonChart` container with only a formatter function. Keeping it separate means the comparison widget does not pull the rest of the application bundle into its scope, and the UMD wrapper lets it load as a classic script or a module.",
+      "sections": [
+        {
+          "title": "UMD wrapper and metric definitions",
+          "lineRange": [
+            1,
+            10
+          ],
+          "tourOrder": 4,
+          "explanation": "The file is a Universal Module Definition: it calls a factory immediately, assigns the result to `module.exports` when CommonJS is present, and otherwise attaches it to `root.FinanceComparisonChart`, with `globalThis` (or `this` in a non-module script) as the root. The factory defines the three metrics shown on the axis—income, expense and net—with Vietnamese labels, which drives both the bar grouping and the x-axis text. This wrapper is the same idea as the app's IIFE but exported for reuse, and it means the chart works from a `<script>` tag exactly as it would from a bundler import."
+        },
+        {
+          "title": "Formatting and tick helpers",
+          "lineRange": [
+            12,
+            35
+          ],
+          "tourOrder": 4,
+          "explanation": "`compactCurrency` scales values to billions, millions or thousands using Vietnamese `vi-VN` grouping with one decimal for large amounts and a `tỷ`/`tr`/`N` suffix, falling back to a whole-number format below a thousand. `signedCurrency` prepends a plus for positives and a minus sign for negatives before formatting the absolute value. `niceStep` takes a range, divides by four, rounds up to a friendly 1/2/5/10 multiple of the leading power of ten so gridlines are readable, and is used to normalize the axis before drawing ticks. Together these keep labels short on a 360-pixel-wide SVG without changing the underlying data."
+        },
+        {
+          "title": "Render entry, validation and axis setup",
+          "lineRange": [
+            37,
+            70
+          ],
+          "tourOrder": 4,
+          "explanation": "`render` requires a `formatMoney` function and returns a status message when there is no current data. It decides whether a comparison exists (`available` and a previous period), builds the period list newest-last so bars can be paired, flattens all metric values to check they are finite, and detects whether there is any activity at all. It then computes a min/max anchored at zero, handles the all-zero case by setting a maximum of one, and otherwise derives a nice step, rounds the bounds outward to step multiples and generates inclusive ticks. The plot geometry (top/bottom/left/right) and the `y` mapping are defined here so every later bar and gridline shares the same coordinate system."
+        },
+        {
+          "title": "Bars, labels, legend and empty states",
+          "lineRange": [
+            71,
+            105
+          ],
+          "tourOrder": 4,
+          "explanation": "Grid lines are drawn per tick with the zero line styled differently and each tick label formatted compactly. For each metric and period, the code computes the bar's top and height from the zero line, or draws a small circle when the value is effectively zero so a flat bar is still visible; bars are hidden from assistive tech because the same information is repeated in the description. X-axis labels come from the metric table, and `valuesDescription` builds a plain-language sentence per metric for the SVG `<desc>`, which is the main accessibility path since the bars are `aria-hidden`. A legend appears only when two periods exist, and the empty-message logic distinguishes no activity, missing previous-period data, and a normal render."
+        },
+        {
+          "title": "Figure markup",
+          "lineRange": [
+            107,
+            117
+          ],
+          "tourOrder": 4,
+          "explanation": "The return value is a single `<figure>` containing the wrapped SVG (360x216 viewBox, `preserveAspectRatio` scaling, a title and a description with the formatted values and a note that the axis is Vietnamese dong), the optional legend, and the optional empty-state paragraph with `role=\"status\"`. Because the function returns markup instead of mutating the DOM, `app.js` can assign it to `innerHTML` in one step and the chart stays testable in isolation. The viewBox and fixed plot geometry also explain the CSS `max-height` constraints on `.comparison-chart`."
+        },
+        {
+          "title": "HTML escaping and export",
+          "lineRange": [
+            118,
+            127
+          ],
+          "tourOrder": 4,
+          "explanation": "`escapeHtml` replaces the five HTML-significant characters with entities before labels and descriptions are interpolated, which matters because period labels come from the month picker and metric labels are developer-controlled but the description concatenates them. The factory returns only `render`, keeping helpers private, and the UMD wrapper exposes that object as `FinanceComparisonChart`. The net effect is a small, side-effect-free widget with a single public entry point and no global mutable state."
+        }
+      ]
+    },
+    "scripts/build.js": {
+      "overview": "The production build script: it validates `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the environment, refuses placeholders, HTTPS-less URLs, `sb_secret_` keys and JWTs with a `service_role` role, then rebuilds `dist/` with the four web files, the assets folder and a generated `supabase-config.js` written with mode 0600. It is the gate that keeps a secret key or a placeholder out of a browser-deployable bundle. `package.json` wires it to `npm run build`, and `vercel.json` uses that command.",
+      "sections": [
+        {
+          "title": "Environment variables and required values",
+          "lineRange": [
+            1,
+            11
+          ],
+          "tourOrder": 5,
+          "explanation": "The script resolves the project root and `dist` output path from `__dirname`, then reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the process environment. If either is missing it throws immediately, which is intentional: the build should fail before producing a bundle that points at a nonexistent Supabase project. There is no default or fallback because shipping a placeholder key into `dist` would fail at runtime in a harder-to-detect way."
+        },
+        {
+          "title": "URL and placeholder validation",
+          "lineRange": [
+            13,
+            24
+          ],
+          "tourOrder": 5,
+          "explanation": "The URL is parsed with `new URL`, and a parse failure or a non-HTTPS protocol throws, since Supabase endpoints must be HTTPS for browser use. The combined URL+key string is also tested for `your-`, `placeholder` and `example` substrings so the template values cannot sneak through. A separate check rejects keys beginning with `sb_secret_`, catching the most common accidental copy of a secret key before any JWT parsing happens."
+        },
+        {
+          "title": "JWT role check for anon key",
+          "lineRange": [
+            25,
+            34
+          ],
+          "tourOrder": 5,
+          "explanation": "The middle segment of the anon key is decoded as base64url JSON to inspect its claims. If decoding fails the script says the key is not a valid public key, and if the payload's `role` is `service_role` it refuses to build, mirroring the runtime check in `app.js`. This is defense in depth: the prefix check misses reshuffled or legacy key formats, while the claim check catches the actual privilege level regardless of prefix."
+        },
+        {
+          "title": "Dist assembly and generated config",
+          "lineRange": [
+            36,
+            46
+          ],
+          "tourOrder": 5,
+          "explanation": "The build removes and recreates `dist` so stale files cannot survive, then copies `index.html`, `styles.css`, `comparison-chart.js` and `app.js`, plus the whole `assets` folder, preserving the paths the HTML references. Finally it writes `dist/supabase-config.js` as a `window.SUPABASE_CONFIG` assignment using `JSON.stringify`, with mode `0o600` so the generated file is owner-only on the build machine. The explicit file list—rather than copying the whole directory—ensures no source maps, tests or server scripts leak into the production bundle."
+        }
+      ]
+    },
+    "server.js": {
+      "overview": "A development-only static file server on `127.0.0.1:3000` (override with `PORT`) that serves the project root with a small MIME map and a path-traversal guard. It exists so local runs do not depend on Vercel or a Node static-server package, and it is the target of `npm start` and `npm run serve`. It deliberately disables caching so edits are visible during development.",
+      "sections": [
+        {
+          "title": "Imports, root, port and MIME types",
+          "lineRange": [
+            1,
+            13
+          ],
+          "tourOrder": 5,
+          "explanation": "The script pulls in `http`, `fs` and `path`, sets the root to the directory containing the file, reads `PORT` with a 3000 default, and defines a small extension-to-content-type map for HTML, CSS, JavaScript, JSON and PNG. The map is intentionally short; anything unlisted falls back to `application/octet-stream` at the response site. Binding to `127.0.0.1` rather than all interfaces keeps the development server off the local network."
+        },
+        {
+          "title": "Request handling and path safety",
+          "lineRange": [
+            15,
+            28
+          ],
+          "tourOrder": 5,
+          "explanation": "Each request URL is decoded and resolved relative to the root, with `/` mapped to `index.html`. The resolved path is checked with `startsWith(root + path.sep)` so `../` escapes cannot leave the project, and the handler 404s for missing paths or directories. Existing files get a 200 with the MIME type, a `Cache-Control: no-cache` header, and a streamed response, which avoids reading the whole file into memory and keeps the server simple."
+        },
+        {
+          "title": "Listen and startup message",
+          "lineRange": [
+            29,
+            31
+          ],
+          "tourOrder": 5,
+          "explanation": "The server listens on port 3000 bound to loopback and logs a Vietnamese message with the actual URL. There is no error handler or graceful shutdown logic, which is acceptable for a development server; the message uses the port variable so an overridden `PORT` is reflected accurately."
+        }
+      ]
+    },
+    "package.json": {
+      "overview": "The private npm manifest for a dependency-free static app: it names the project, declares five scripts for local serving, building, syntax checking and testing, and lists a single devDependency, `@electric-sql/pglite`, used by the PostgreSQL integration tests. There is no runtime dependency because the browser code is plain scripts loaded by `index.html`. The tour treats it as the entry point to the project's run and verification commands.",
+      "sections": [
+        {
+          "title": "Package identity and npm scripts",
+          "lineRange": [
+            1,
+            12
+          ],
+          "tourOrder": 5,
+          "explanation": "The manifest declares the package name, version 1.0.0, `private: true`, and a plain-language description of a vanilla HTML/CSS/JavaScript finance manager. The `start` and `serve` scripts both run `node server.js`, giving two aliases for the development server, while `build` runs `scripts/build.js` to produce `dist`. `check` runs `node --check` on the three executable browser/build scripts, catching syntax errors without executing them or requiring a browser, and `test` runs the built-in Node test runner (`node --test`), which discovers the test files under `tests/`."
+        },
+        {
+          "title": "Integration-test dependency",
+          "lineRange": [
+            13,
+            16
+          ],
+          "tourOrder": 5,
+          "explanation": "`@electric-sql/pglite` is pinned with a caret range and is a devDependency because it runs an embedded PostgreSQL in WASM for the migration and ledger integration tests. It is not imported by the browser code, so production deployment adds no runtime package weight and `npm install` remains small."
+        }
+      ]
+    },
+    "supabase-config.example.js": {
+      "overview": "A six-line browser template for the Supabase project URL and public anon/publishable key that `app.js` reads as `window.SUPABASE_CONFIG`. Developers copy it to `supabase-config.js` (which git ignores) for local use, while the production build generates the real file from environment variables. The header comments state the two hard rules: copy the file, and never place a service-role key in browser configuration.",
+      "sections": [
+        {
+          "title": "Copy instruction and secret warning",
+          "lineRange": [
+            1,
+            2
+          ],
+          "tourOrder": 4,
+          "explanation": "The two comment lines tell the operator to copy the file and fill in their project's public values, and explicitly forbid a Supabase service-role key here. The warning matters because this file is loaded by every browser session; a service-role key would bypass RLS and expose the whole database. The build script performs the same prohibition with prefix and JWT-role checks before generating its own copy."
+        },
+        {
+          "title": "Window config object",
+          "lineRange": [
+            3,
+            6
+          ],
+          "tourOrder": 4,
+          "explanation": "The object assigns `url` and `anonKey` to `window.SUPABASE_CONFIG`, using obviously fake project and key placeholders. `initializeSupabase` requires both to be non-empty strings, rejects URLs containing `your-`/`placeholder`/`example`, rejects non-HTTPS endpoints, and refuses `sb_secret_` or service-role JWTs, so leaving the template values in place produces a clear startup error instead of a broken session. The generated production file has exactly this shape, which keeps the runtime unchanged between local and deployed builds."
+        }
+      ]
+    },
+    "vercel.json": {
+      "overview": "The Vercel configuration that runs `npm run build`, serves the `dist` output, and attaches a security-header set to every path. The headers enforce a restrictive Content-Security-Policy that allows the jsDelivr SDK, Google Fonts and Supabase connections, plus frame denial, MIME sniffing protection, referrer policy, a locked permissions policy and a long HSTS max-age. It is the deployment counterpart to the local server and the build script.",
+      "sections": [
+        {
+          "title": "Build output and Content-Security-Policy",
+          "lineRange": [
+            1,
+            11
+          ],
+          "tourOrder": 5,
+          "explanation": "The top-level keys set `buildCommand` to `npm run build` and `outputDirectory` to `dist`, matching the build script's output. The single `/(.*)` header rule applies the CSP to every path, and the policy allows scripts from the same origin plus jsDelivr (needed for the Supabase UMD build), styles from the same origin plus inline and Google Fonts, fonts from Google Fonts' host, images from the same origin and data URIs, and connections to the same origin, all Supabase subdomains and `.supabase.in`. It also sets `frame-ancestors 'none'`, a restrictive `base-uri`, `form-action 'self'` and `object-src 'none'`, which is why the app must not embed third-party frames or send forms elsewhere."
+        },
+        {
+          "title": "Transport and embed hardening headers",
+          "lineRange": [
+            12,
+            35
+          ],
+          "tourOrder": 5,
+          "explanation": "The remaining headers close common clickjacking and sniffing vectors: `X-Frame-Options: DENY` duplicates the CSP frame ancestor rule, `X-Content-Type-Options: nosniff` prevents MIME confusion, `Referrer-Policy: no-referrer` keeps URLs out of third-party requests, `Permissions-Policy` disables camera, microphone, geolocation and payment APIs, and HSTS is set for two years with subdomains included. None of these affect the app's functionality because it needs no privileged browser APIs; together they reduce the impact of a future injected resource or an accidental third-party embed."
+        }
+      ]
+    },
+    "app.js": {
+      "overview": "The entire client as a single 2,571-line IIFE: it bootstraps Supabase authentication, loads per-space financial data, renders the overview, transactions, assets and analysis views, manages family/space settings, and guards every write with validators and balance checks. Its work splits into session handling, keyset-paginated loading, rendering, form/link building, RPC wrappers and backup/restore. Because every screen and RPC call funnels through this bundle, it is the best single file for seeing how the UI maps onto Supabase, and the startup tests execute the same file in a VM with a fake DOM and client.",
+      "sections": [
+        {
+          "title": "Bootstrap state and formatting helpers",
+          "lineRange": [
+            1,
+            167
+          ],
+          "tourOrder": 3,
+          "explanation": "The IIFE opens with the storage key, two immutable empty-shape factories (`emptySummary`, `emptyData`) and the startup timeout constant, then declares the mutable state: data cache, account-history request/state, filter, form mode and transaction type, active user/space/spaces, the item being edited, modal trigger, auth loading and generation counters, the Supabase client, the pending invite token read from the URL hash or sessionStorage, and the small `$`/`$$` DOM helpers. `hasLegacyLocalData` probes the old storage key defensively so a disabled storage quota cannot break startup. The helper block establishes the app's data contracts: `financialNumber`/`financialArray`/`financialObject` throw a typed `InvalidFinancialDataError` with an `INVALID_FINANCIAL_DATA` code, `optionalFinancialNumber` supplies fallbacks, `mergeLabeledAmounts` groups duplicate labels case-insensitively in `vi-VN`, sums amounts and sorts descending, `formatMoney`/`compactMoney`/`formatRatio` produce VND and percentage strings, `parseMoneyInput` accepts comma decimals, and the date helpers convert local `YYYY-MM-DD` values to timestamps without timezone drift. `escapeHtml` and `hasCloudSession` close the block; everything before line 169 is pure setup with no network calls."
+        },
+        {
+          "title": "Balance-link model and transaction helpers",
+          "lineRange": [
+            169,
+            329
+          ],
+          "tourOrder": 3,
+          "explanation": "This block is the ledger's client-side model, commented as pure helpers exercised directly by `tests/ledger.test.js`. `buildBalanceLinks` takes a transaction type, optional source account and optional purpose/account, validates that a counterpart exists when required and that source and counterpart are not the same account, then computes a `decrease`/`increase` effect for each leg: money leaving an asset or entering a liability decreases net worth, and vice versa. It also classifies the movement type (`purchase`, `repayment`, `borrowing`, otherwise `transaction`) and returns both link pairs plus the expense target and target IDs, which is the exact column shape the database expects. `transactionLegs` flattens the two stored leg pairs into a list of accounts, and `transactionFormState` reverses that mapping for editing, inferring the purpose from two legs or from a repayment/borrowing leg when older rows lack `expense_target`. Below them sit `isServiceRoleKey`, which decodes a JWT's `role` claim and rejects `sb_secret_` prefixes, and `validateData`, which validates backup JSON structure, transaction fields, payment method/expense target enums, leg consistency, asset/debt numeric bounds and the full movement enum before anything is written or imported."
+        },
+        {
+          "title": "Overview, transactions and account renderers",
+          "lineRange": [
+            331,
+            502
+          ],
+          "tourOrder": 3,
+          "explanation": "`totals` derives asset, cash, debt and net-worth numbers from the summary cache, and `transactionRow` is the single row template used by overview and transactions: it chooses an income/transfer icon, formats the date, resolves the source-space label for cross-space history, orders the legs so the money-out account is shown first, and renders a note/category plus a flow such as 'Wallet → ACB'. Edits and deletes are only rendered for the current space and only when deletable, so shared or historical rows are read-only. `renderOverview` fills the net-worth, asset/debt totals, type breakdowns (collapsing beyond three items into a disclosure), month income/expense/net/savings values and the savings bar, falling back to an empty state. `renderTransactions` recomputes count and total from `visibleTransactionSummary` according to the active filter, colors the total by sign, and swaps the list and empty message. `renderAccountRow`, `renderAssets`, `renderAccountList` and `renderAccountHistory` cover the assets page: they show shared labels and 'shared by/with' notes, build the account picker, and render the movement table with Vietnamese type labels, signed amounts and the server-provided running balance, with loading/error/empty states and a load-more toggle."
+        },
+        {
+          "title": "Analysis, managers and app-level rendering",
+          "lineRange": [
+            504,
+            741
+          ],
+          "tourOrder": 3,
+          "explanation": "`renderAnalysis` reads the report period, computes the previous month label, renders the comparison chart by calling `window.FinanceComparisonChart.render` with the summary or comparison data, fills the health panel (net worth, expense ratio, savings rate, reserve months, debt ratio) and its empty state, draws asset/liability mix rows with percentage bars, populates the three activity metrics, and renders the category list with cumulative color bars and a 'show all' disclosure. `renderCategoryManager` and `renderFinanceTypeManager` build the settings tables with expandable rows, archived chips, disabled inputs for archived entries, save/remove buttons and a liquidity checkbox for asset types. `validateFinanceTypeLabel` enforces a 1–60 character, non-duplicate label within the same account kind. `renderAll` fans out to the six renderers, `setCloudStatus` shows transient success/error banners, and `renderConnection` is the single place that toggles the auth gate, app content, bottom nav, setup hints, signed-in controls and the family/data-only actions based on configuration, session and switching state. `initializeSupabase` validates the config object, the Supabase CDN library, HTTPS, placeholder text and the absence of a service-role key, then creates the client and registers the auth state listener before starting the session check; `withStartupTimeout` races any request against the 15-second startup timer and clears the timeout in `finally`."
+        },
+        {
+          "title": "RPC errors, sessions and spaces",
+          "lineRange": [
+            743,
+            971
+          ],
+          "tourOrder": 3,
+          "explanation": "`startupErrorCode` only accepts short, safe-looking codes so database text cannot be injected into the UI. `rpcWithName` wraps `supabase.rpc` so every failure carries the RPC name, and `startupErrorMessage` turns the common cases into actionable text: `PGRST202` includes a migration hint table mapping the missing function to the migration that creates it (and suggests reloading the PostgREST schema cache), `42883` on the comparison RPC points at `20261127140000`, and other RPC codes get a generic migration/config message while noting that saved data is untouched. `failAuthStartup` is generation-guarded, clears cached data and shows the banner. `checkAuthSession` stamps both a session-check generation and an auth-state revision, ignores stale results, and delegates to `handleSession`. `handleSession` signs the user in, stores the pending invite, attempts `accept_space_invite` without ever locking the user out of their own spaces, loads spaces, chooses the saved space or a personal/own/first space, loads data, navigates, renders everything and refreshes family management, with any failure routed through `failAuthStartup`. `loadSpaces` queries `spaces`, self-heals a missing personal space via `ensure_personal_space` when possible (ignoring failure so older databases keep working), refreshes the picker and hides it when there is only one space, while `reportPeriod` defaults the month input to the current month and returns inclusive start/exclusive-end ISO boundaries plus a label."
+        },
+        {
+          "title": "Paginated fetches and normalized space data",
+          "lineRange": [
+            973,
+            1315
+          ],
+          "tourOrder": 3,
+          "explanation": "`normalizeTransaction` maps snake_case database rows into the client's camelCase field names, filling defaults for payment method, expense target, legs, movement types, names and source space. The page helpers all request `limit + 1` to detect another page, slice to the limit, normalize numeric fields, and return a cursor built from the last row (date+id for transactions, created_at+id for accounts/movements, a three-part cursor for account history). `fetchTransactionPage` calls either the visible or the space-scoped transaction RPC with an optional type, `fetchAccountPage` and `fetchLiquidAssetPage` handle assets/liabilities/liquid assets with archived inclusion, `fetchMovementPage` and `fetchAccountHistoryPage` cover the ledger and per-account history, and `fetchAllTransactions`/`fetchAllAccounts`/`fetchAllMovements` loop to exhaustion with a capped attempt count for backups. `reloadTransactions` replaces the first page for the current filter. `loadSpaceData` is the central orchestrator: it invalidates any in-flight account history, fires ten parallel requests (transaction page, four recent rows, visible summary, assets, debts, liquid assets, categories, finance types, summary v2 and the comparison), throws on the first RPC error, then validates and normalizes every number, merges duplicate type labels, resolves the comparison both from full period objects and from legacy variance fields, and assembles the `data` cache including per-collection cursors and `hasMore` flags."
+        },
+        {
+          "title": "Payloads, family management and navigation",
+          "lineRange": [
+            1317,
+            1710
+          ],
+          "tourOrder": 3,
+          "explanation": "The payload builders convert client objects back to database columns: `transactionPayload` includes the two link pairs, effects, movement types, payment method and expense target; `assetPayload`/`debtPayload` resolve a human-readable kind code to a `space_finance_types` id via `getAccountTypeId`, which matches by id, then translated code (`vay`→`loan`, credit card/installment/other aliases) or label, falling back to the group's `other` type and throwing when none exists. `replaceCloudData` restricts replacement to a personal space and calls `replace_financial_data` with transactions, assets, debts and movements. `renderShareableAccounts` lists personal accounts grouped by kind with a shared count and checkbox per account, showing errors without overwriting the list. `renderFamilyManagement` hides controls without a user, shows management only for family spaces, queries members plus the caller's role, exposes destructive actions only to the owner, renders roles and admin/member actions, awaits shareable accounts, then lists invites with computed statuses and revoke buttons for managers. `switchSpace` increments a space-switch generation, shows a loading state, loads the new space's data before committing `activeSpace`, and on failure restores the old selection; `refreshSpaces` does the same after create/join/delete operations and is generation-guarded. `navigate` validates the page against a fixed set, updates the `page` query param with pushState, toggles `.active` and `aria-current`, and scrolls to top, while the form-field block defines purpose options per transaction type, account key encoding/parsing, account lookup and balance helpers, `accountOptions` with optgroups and a hidden-account fallback, `readTransactionFields` with kind validation, and `renderTransactionFields` which swaps labels/options for expense, income or transfer and re-renders the preview."
+        },
+        {
+          "title": "Preview, guards and dialog wiring",
+          "lineRange": [
+            1712,
+            2012
+          ],
+          "tourOrder": 3,
+          "explanation": "`setTransferTabVisible` shows/hides the transfer tab and adjusts the segment's three-column class. `openForm` resets the modal for a transaction, asset or debt mode, sets titles, required fields and help text, populates type/category/kind options and focuses the amount. `editItem` finds the row, reloads it into the form (including type, date, category, note, source/purpose legs and archived/selected kinds) and changes the submit label. `updateCategories` filters by the current transaction type and re-adds the edited item's category if it disappeared; `updateAccountTypeOptions` lists non-archived types plus the one being edited, defaults new assets to the first liquid type, and defaults debts to the first option. `restoreModalFocus` returns focus to the trigger, `openSettings`/`closeSettings`/`closeForm` manage visibility, and `visibleDialog` plus the keydown handler implement Escape-to-close and a focus trap that wraps Tab/Shift+Tab and ignores hidden elements. `deleteBy` confirms, then deletes a transaction scoped by id and current space (refreshing all data) or calls `remove_space_account` for an asset/debt and reports the result; below that, the global registrations wire nav, open-form, close, space-switch, popstate, filters, type tabs, purpose/account/amount changes, account-history selection, the analysis month input, account-list dialogs, load-more buttons, and the category/finance-type add forms; the large document click dispatcher handles history/edit/save/remove actions for categories, types, members, roles, invites and transactions/assets/debts, while a separate change handler updates account shares and another updates liquidity with a post-save summary refresh."
+        },
+        {
+          "title": "Save forms, authentication and local data",
+          "lineRange": [
+            2014,
+            2360
+          ],
+          "tourOrder": 3,
+          "explanation": "The two settings forms submit through RPCs: `create_transaction_category` inserts and appends the returned id, and `create_space_finance_type` validates the label, derives liquidity only for asset types, inserts the type and refreshes the option lists. The document click dispatcher then implements save/remove for both, calling `rename_transaction_category`/`rename_space_finance_type` (updating cached labels on assets, debts and liquid assets) and `remove_transaction_category`/`remove_space_finance_type`, accepting only `deleted`/`archived` results and updating local state accordingly. Member removal, role changes and invite revocation follow the same pattern with `remove_space_member`, `set_space_member_role` and `revoke_space_invite`, re-rendering family management and surfacing errors in the right banner. The share change handler calls `set_account_share`, refreshes all data and rolls the checkbox back on failure; the liquidity handler calls `set_space_finance_type_liquidity`, then re-fetches the summary and liquid assets to recompute cash/liquid values and asset flags. The contextmenu handler suppresses the browser menu on delete controls. Finally the main `#financeForm` submit validates a safe-integer amount (zero allowed only for accounts), parses the date, builds links, checks sufficient balances, requires both transfer accounts for a transfer, and either calls `record_account_transfer` or inserts/updates the chosen table with an ownership-scoped update that errors if the row vanished; success reloads data, closes the form and clears the banner, while failures show a friendly message."
+        },
+        {
+          "title": "Auth UI, backup and family initialization",
+          "lineRange": [
+            2362,
+            2571
+          ],
+          "tourOrder": 3,
+          "explanation": "The auth form submits sign-up (with an email redirect and a post-signup confirmation notice when no session exists) or sign-in, Google sign-in uses OAuth with the current origin, and sign-out calls the Supabase sign-out and surfaces errors. The local-data upload reads the old storage key, validates it with `validateData`, confirms the replacement, and calls `replaceCloudData` then reloads. Export builds a v2 backup with all transactions, archived-inclusive accounts and movements, serializes it and triggers a download via a temporary object URL. Import checks the v1/v2 format, strips `adjustment` movements (manual adjustments are not ledger entries), validates, requires a personal space and cloud session, confirms, replaces and reloads, while clear-data calls `replaceCloudData` with empty data in a personal space. The family section creates a family space, joins with an invite token parsed from either the raw input or an `invite=` query fragment, creates a single-use link (with a 7-day notice), copies it, and deletes the family space through `delete_family_space` before switching to the remaining personal space. Settings tabs click and arrow-key handling complete the UI, and the tail initializes the current page from the URL, categories, all renders, connection state and Supabase, which is the last code that runs when the script loads."
+        }
+      ]
+    }
+  }
+}

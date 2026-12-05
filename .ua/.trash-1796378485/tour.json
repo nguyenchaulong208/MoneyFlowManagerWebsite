@@ -1,0 +1,162 @@
+[
+  {
+    "order": 1,
+    "title": "Project Overview",
+    "description": "README.md is the getting-started and operations manual: Node and Supabase setup, the exact migration order, Google OAuth, the send-invite Edge Function and Resend email, shared-account behavior, Vercel deployment, and the transaction/ledger/report semantics. ARCHITECTURE.md is the Vietnamese system guide that adds the stack, file tree, UI-structure and overall diagrams, frontend function flows, the database and migration inventory, the sharing and invite flow, test strategy, build and secret handling, and a closing list of discrepancies to verify before deployment. Together they map the whole repository before you read a line of code. Treat tree.txt as a rough shape only: it is an older snapshot through the 20261130100000 migrations and ARCHITECTURE.md flags it as stale.",
+    "nodeIds": [
+      "document:README.md",
+      "document:ARCHITECTURE.md",
+      "document:tree.txt"
+    ]
+  },
+  {
+    "order": 2,
+    "title": "SPA Shell and Design System",
+    "description": "index.html is the 362-line single-page shell that defines the DOM contract everything else binds to: the authentication gate, sidebar/topbar/space picker, the overview, transactions, assets and analysis views, the account-list dialog, bottom navigation, the transaction form and the four-tab settings dialog. It loads the Supabase CDN, supabase-config.js, comparison-chart.js and app.js, so the markup marks the boundary between structure and behavior. styles.css (1156 lines) implements the design system behind that markup: design tokens, layout, balance and stat cards, rows, forms, bottom-sheet dialogs, the account-history table, the SVG comparison chart, and breakpoints down to 360px with safe-area and reduced-motion handling. Reading these two first makes every hook the JavaScript later manipulates legible.",
+    "nodeIds": [
+      "file:index.html",
+      "file:styles.css"
+    ]
+  },
+  {
+    "order": 3,
+    "title": "Frontend Application Logic",
+    "description": "app.js is the entire client as an IIFE: it bootstraps Supabase authentication, loads per-space financial data, and renders transactions, assets, debts, analysis and family-space management in the browser. Its work splits into session handling (checkAuthSession, handleSession, withStartupTimeout), data loading (loadSpaces, loadSpaceData, fetchAllTransactions, fetchAllAccounts, fetchAllMovements), rendering (renderOverview, renderTransactions, renderAssets, renderAnalysis, renderAccountHistory), and the validators and payload builders that guard writes. Because every screen and RPC call funnels through this one bundle, it is the best single file for seeing how the UI maps onto Supabase. The startup and regression tests later execute this same file in a VM with a fake DOM and Supabase client, which is why it sits at the center of the graph.",
+    "nodeIds": [
+      "file:app.js"
+    ],
+    "languageLesson": "The file wraps its code in an immediately invoked function expression (IIFE) so app-wide state stays private and does not leak into the global scope; the UMD pattern in comparison-chart.js is the same idea adapted for loading as a script, a CommonJS module or an AMD module."
+  },
+  {
+    "order": 4,
+    "title": "Analysis Chart and Client Configuration",
+    "description": "comparison-chart.js is a dependency-free UMD helper that renders an accessible SVG income, expense and net cash-flow chart from two period summaries, and app.js calls its render export from the analysis view, making it the one reusable client-side widget. Keeping it separate means the comparison view does not drag the rest of the application bundle into the chart. supabase-config.example.js is the browser template for the Supabase URL and public anon/publishable key that app.js consumes; the real supabase-config.js is generated at build time, and the template warns never to place a service-role key there.",
+    "nodeIds": [
+      "file:comparison-chart.js",
+      "file:supabase-config.example.js"
+    ],
+    "languageLesson": "UMD (Universal Module Definition) detects whether module/exports or a global window is available and attaches the same helper either way, which is why a script tag and a bundler import can share one file."
+  },
+  {
+    "order": 5,
+    "title": "Build, Local Server and Deployment",
+    "description": "package.json is the private npm manifest for a static app: npm start runs the local server, npm build copies the app into dist with a generated Supabase config, npm check syntax-checks the main scripts, and npm test runs the Node test runner; the only dependency is @electric-sql/pglite, used by the SQL integration tests. scripts/build.js validates the Supabase URL and key environment variables and emits dist/supabase-config.js, the file index.html loads in production. vercel.json drives that build and attaches a security-header set to every path (CSP allowing jsDelivr, Google Fonts and Supabase, X-Frame-Options DENY, nosniff, no-referrer, a locked Permissions-Policy and HSTS). server.js is the development-only static server on 127.0.0.1:3000 with path-traversal protection, so local runs do not depend on Vercel.",
+    "nodeIds": [
+      "config:package.json",
+      "file:scripts/build.js",
+      "config:vercel.json",
+      "file:server.js"
+    ]
+  },
+  {
+    "order": 6,
+    "title": "Domain Model and Space Sharing",
+    "description": "supabase/schema.sql is the baseline model for the personal/family space: spaces, space_members, transactions, assets, debts and space_invites, with RLS policies, helper functions and indexes for secure shared access. spaces is a personal or family container with an owner and a kind and enforces one personal space per owner; space_members is the join table carrying the owner/admin/member role and a cached member email; space_invites are single-use, hashed and expiring invitations with invitee email, creator and accept/revoke timestamps. The transactions rows here are the simple space-scoped ledger entries (income, expense or transfer) with category, note and date that the migrations later extend with asset and debt legs and a movement ledger. This is the conceptual anchor for every migration that follows.",
+    "nodeIds": [
+      "file:supabase/schema.sql",
+      "table:supabase/schema.sql:spaces",
+      "table:supabase/schema.sql:space_members",
+      "table:supabase/schema.sql:space_invites",
+      "table:supabase/schema.sql:transactions"
+    ]
+  },
+  {
+    "order": 7,
+    "title": "Accounts, Assets and Debts",
+    "description": "The assets table holds per-space asset records with type and value used in net-worth and liquid-balance calculations, while debts holds per-space liabilities with amount, due date and type. Together they are the two sides of net worth: assets add value, debts subtract it, and both are scoped to a space so the sharing rules apply unchanged. Later migrations replace this flat pair with a configurable type catalog and add account_type_id and archival flags, so keeping this baseline in mind makes the ledger migration easier to read.",
+    "nodeIds": [
+      "table:supabase/schema.sql:assets",
+      "table:supabase/schema.sql:debts"
+    ]
+  },
+  {
+    "order": 8,
+    "title": "The Account Movement Ledger",
+    "description": "This migration is the architectural turning point: it replaces direct balance mutations with a durable, space-scoped movement ledger (account_movements) carrying opening, purchase, transfer, repayment, transaction and reversal movement types, unique idempotency keys and per-account/per-transaction indexes. It introduces the configurable per-space account type catalog (space_finance_types) with codes, liquidity flags and archival state, backfills every existing account to a type, and converts the flat assets and debts tables by adding account_type_id and is_archived plus validation triggers. The transactions table gains a second pair of linked asset/debt columns and balance-movement type columns so one transaction can carry two account legs, and the listing and summary RPCs are rewritten to read from the ledger. Everything downstream, from balance history to transfers and safe deletion, is expressed as movements in this ledger rather than as row updates.",
+    "nodeIds": [
+      "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "table:supabase/migrations/20261127010000_account_movement_ledger.sql:space_finance_types",
+      "table:supabase/migrations/20261127010000_account_movement_ledger.sql:assets",
+      "table:supabase/migrations/20261127010000_account_movement_ledger.sql:debts",
+      "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions"
+    ],
+    "languageLesson": "SQL: a ledger appends immutable movement rows instead of updating balance columns, so balances become derived sums. Idempotency keys and triggers keep inserts, updates and deletes consistent, and unique constraints are what make the append path safe to retry."
+  },
+  {
+    "order": 9,
+    "title": "Reporting and Dashboard RPCs",
+    "description": "This layer sits on top of the ledger and turns raw movements into the numbers the UI displays. The earlier reporting migration adds the asset/debt link columns and balance-effect column to transactions with a trigger that keeps linked asset and debt balances in sync, and creates the per-space category table seeded with eight default Vietnamese labels and row-level security for members. The dashboard migration adds category and account-type renaming with validation, a paginated liquid-asset listing, summary v2 with net cash flow and savings rate, and a month-over-month comparison. The comparison fix recreates that RPC with schema-qualified format_change_text calls so it runs under the RPC's empty search_path, returning current and previous summaries plus income, expense, net and savings metrics.",
+    "nodeIds": [
+      "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transactions",
+      "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transaction_categories",
+      "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+      "table:supabase/migrations/20261127140000_fix_comparison_search_path.sql:transactions"
+    ]
+  },
+  {
+    "order": 10,
+    "title": "Correctness Fixes and Payment Tracking",
+    "description": "Not every migration adds features; several repair defects that would otherwise break real use. The leg-cast fix overloads append_transaction_account_movement so the integer leg literals passed by the trigger resolve through an explicit smallint cast, preserving the helper signature and removing the type mismatch. The 20261129160000 migration recreates list_space_transactions with a SELECT list matching its 22-column RETURNS TABLE, fixing the SQLSTATE 42804 datatype_mismatch that broke every RPC call, and re-applies the payment and expense-target columns idempotently. The two payment migrations then add payment_method constrained to cash or bank with a cash default and, in the second, expense_target, target_debt_id and target_asset_id so an expense can declare which debt or asset it targets with set-null foreign keys.",
+    "nodeIds": [
+      "table:supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql:account_movements",
+      "table:supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql:transactions",
+      "table:supabase/migrations/20261127150000_add_payment_method_to_transactions.sql:transactions",
+      "table:supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql:transactions"
+    ],
+    "languageLesson": "SQL: migrations should be idempotent and re-runnable, and a PL/pgSQL RETURNS TABLE column list must match the SELECT exactly or PostgreSQL raises 42804. Overloading a function with an explicit cast is a safe way to fix a literal type error without changing existing callers."
+  },
+  {
+    "order": 11,
+    "title": "Safe Removal and Archiving",
+    "description": "Deletion is deliberately conservative: a category is archived when any transaction still uses its type and label, otherwise it is deleted, behind a space-membership check, and the same rule applies to an account type when assets or debts still reference it. The account-removal migration follows the same pattern for assets and debts, deleting the row together with its opening movement only when there is no transaction or movement history and archiving it otherwise so linked transactions and reports stay intact. This protects the ledger's history and the dashboard's aggregates while still letting users clean up data they no longer use.",
+    "nodeIds": [
+      "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:transaction_categories",
+      "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:space_finance_types",
+      "table:supabase/migrations/20261130120000_remove_space_account.sql:assets",
+      "table:supabase/migrations/20261130120000_remove_space_account.sql:debts"
+    ]
+  },
+  {
+    "order": 12,
+    "title": "Balance History, Audit Log and Hard Delete",
+    "description": "The balance-history migration adds a paginated per-account RPC that recomputes a chronological running balance from movements, using three-value cursor pagination and membership checks. The hard-delete and audit migration introduces an append-only account_balance_adjustment_logs row storing the balance delta, old and new balances, the acting user and a check that delta equals new minus old, migrating historical adjustments before removing them from the ledger. It also makes the ledger immutable for adjustments through a before-insert trigger, purges a deleted transaction's movements and reverts the affected balances, switches the balance-effect trigger to after insert or update, and adds a before-delete trigger on transactions. The replacement remove_space_account unlinks a deleted account's transactions and rolls back its transfers, so hard deletion is audited rather than silent.",
+    "nodeIds": [
+      "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+      "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_balance_adjustment_logs",
+      "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:transactions"
+    ]
+  },
+  {
+    "order": 13,
+    "title": "Shared History and Transfer Rollups",
+    "description": "Once spaces can be shared, the history view must show what every member can see: the shared-history migration adds list_visible_space_transactions and get_visible_transaction_summary so members see transactions from all their spaces with per-space visible totals. The transfer migration rewrites that history to present each paired account transfer as one item, rolling movements into a single zero-sum two-leg row and adding transfer counts to the summary, while its account-movements logic groups by transfer_id and requires exactly one debit and one credit leg that sum to zero. The PL/pgSQL delete-transfer-transaction helper completes the story by rebooking the opposite movement for every related account_movements row, deleting the linked transactions and returning a JSON result.",
+    "nodeIds": [
+      "table:supabase/migrations/20261205000000_shared_transaction_history.sql:transactions",
+      "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:transactions",
+      "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:account_movements",
+      "file:src/functions/delete-transfer-transaction.sql"
+    ]
+  },
+  {
+    "order": 14,
+    "title": "Invitations and the Invite Edge Function",
+    "description": "The send-invite Edge Function validates a signed-in caller, creates a single-use space invite token and emails it through Resend, which is the delivery path behind the space_invites rows introduced with the schema. supabase/config.toml is the Supabase CLI project configuration that pins the project id and enables JWT verification for that function, so anonymous or expired callers are rejected before the function runs. Together they close the sharing loop: the interface invites an email, the function mints and sends a token, and the accepting member is attached through the membership model from the schema step.",
+    "nodeIds": [
+      "file:supabase/functions/send-invite/index.ts",
+      "config:supabase/config.toml"
+    ]
+  },
+  {
+    "order": 15,
+    "title": "Verification, Tests and Migration Harness",
+    "description": "The verification queries are the project's parity checks: ledger-parity.sql recomputes account balances and compares them with the ledger summary, returning drift rows used to prove migration parity. The suite mixes static regression tests that read the migrations and app.js to assert RPC names, ledger shapes and migration ordering, PGlite integration tests that load the real ledger SQL and assert transaction, balance, transfer and share-history behavior, and security tests for RLS, invite hashing and expiry, client space scoping and the Edge Function's authentication checks. startup.test.js runs app.js in a VM with a fake DOM and Supabase to exercise auth, forms, balances, navigation and error paths, giving the SQL and the browser client the same coverage standard.",
+    "nodeIds": [
+      "file:supabase/verification/ledger-parity.sql",
+      "file:tests/ledger.integration.test.mjs",
+      "file:tests/ledger.test.js",
+      "file:tests/sharing.test.js",
+      "file:tests/startup.test.js"
+    ]
+  }
+]

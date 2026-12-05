@@ -1,0 +1,2004 @@
+{
+ "nodes": [
+  {
+   "id": "file:app.js",
+   "type": "file",
+   "name": "app.js",
+   "filePath": "app.js",
+   "summary": "Frontend bundle for Dòng Tiền: an IIFE that bootstraps Supabase auth, loads per-space financial data, and renders transactions, assets, debts, analysis and family-space management in the browser.",
+   "tags": [
+    "entry-point",
+    "frontend",
+    "supabase",
+    "financial-ledger",
+    "ui"
+   ],
+   "complexity": "complex",
+   "languageNotes": "Classic script with no modules or exports; 84 local functions and ~970 internal call edges, all state lives in closure variables."
+  },
+  {
+   "id": "function:app.js:loadSpaceData",
+   "type": "function",
+   "name": "loadSpaceData",
+   "filePath": "app.js",
+   "lineRange": [
+    1145,
+    1315
+   ],
+   "summary": "Loads the full dataset for one space (paginated transactions, accounts, assets, debts and movements) and rebuilds derived aggregates and every view.",
+   "tags": [
+    "data-loading",
+    "supabase",
+    "dashboard",
+    "pagination"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:app.js:handleSession",
+   "type": "function",
+   "name": "handleSession",
+   "filePath": "app.js",
+   "lineRange": [
+    851,
+    935
+   ],
+   "summary": "Applies an authenticated Supabase session, restores the active personal space and switches the UI between the auth gate and the dashboard.",
+   "tags": [
+    "auth",
+    "supabase",
+    "session",
+    "ui-state"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:app.js:renderAnalysis",
+   "type": "function",
+   "name": "renderAnalysis",
+   "filePath": "app.js",
+   "lineRange": [
+    504,
+    586
+   ],
+   "summary": "Renders the analysis tab, including the income/expense comparison chart produced by window.FinanceComparisonChart.",
+   "tags": [
+    "rendering",
+    "charts",
+    "analysis",
+    "supabase"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:app.js:switchSpace",
+   "type": "function",
+   "name": "switchSpace",
+   "filePath": "app.js",
+   "lineRange": [
+    1437,
+    1492
+   ],
+   "summary": "Switches the active space, reloads its data and updates the space switcher while guarding against overlapping switches.",
+   "tags": [
+    "spaces",
+    "navigation",
+    "state",
+    "supabase"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:app.js:renderFamilyManagement",
+   "type": "function",
+   "name": "renderFamilyManagement",
+   "filePath": "app.js",
+   "lineRange": [
+    1386,
+    1435
+   ],
+   "summary": "Renders the family-space management panel: members, roles, invitations and the delete-family-space action.",
+   "tags": [
+    "family-space",
+    "rendering",
+    "permissions",
+    "invitations"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:app.js:startupErrorMessage",
+   "type": "function",
+   "name": "startupErrorMessage",
+   "filePath": "app.js",
+   "lineRange": [
+    766,
+    809
+   ],
+   "summary": "Maps Supabase and network errors from startup into friendly Vietnamese messages and selects the right auth-gate state.",
+   "tags": [
+    "errors",
+    "auth",
+    "user-feedback",
+    "startup"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:editItem",
+   "type": "function",
+   "name": "editItem",
+   "filePath": "app.js",
+   "lineRange": [
+    1749,
+    1792
+   ],
+   "summary": "Opens the modal form for editing a transaction, asset or debt, pre-filling fields and selecting the right form mode.",
+   "tags": [
+    "editing",
+    "modal",
+    "forms",
+    "records"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:renderConnection",
+   "type": "function",
+   "name": "renderConnection",
+   "filePath": "app.js",
+   "lineRange": [
+    649,
+    690
+   ],
+   "summary": "Renders the cloud connection panel: config presence, active space, auth status and last sync state.",
+   "tags": [
+    "connection",
+    "status",
+    "auth",
+    "rendering"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:validateData",
+   "type": "function",
+   "name": "validateData",
+   "filePath": "app.js",
+   "lineRange": [
+    293,
+    329
+   ],
+   "summary": "Validates the shape of the normalized financial dataset and raises typed errors for missing or invalid collections.",
+   "tags": [
+    "validation",
+    "data-shape",
+    "errors",
+    "ledger"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:initializeSupabase",
+   "type": "function",
+   "name": "initializeSupabase",
+   "filePath": "app.js",
+   "lineRange": [
+    692,
+    728
+   ],
+   "summary": "Creates the Supabase client from window.SUPABASE_CONFIG and wires auth listeners plus startup checks.",
+   "tags": [
+    "supabase",
+    "initialization",
+    "auth",
+    "client"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:formatMoneyInput",
+   "type": "function",
+   "name": "formatMoneyInput",
+   "filePath": "app.js",
+   "lineRange": [
+    121,
+    155
+   ],
+   "summary": "Formats a raw amount string for display in Vietnamese currency style while preserving the editable numeric value.",
+   "tags": [
+    "formatting",
+    "money",
+    "i18n",
+    "inputs"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:refreshSpaces",
+   "type": "function",
+   "name": "refreshSpaces",
+   "filePath": "app.js",
+   "lineRange": [
+    1494,
+    1524
+   ],
+   "summary": "Refreshes the space list, restores the last active space when available and reports failures without leaving the UI stuck.",
+   "tags": [
+    "spaces",
+    "supabase",
+    "navigation",
+    "error-handling"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:openForm",
+   "type": "function",
+   "name": "openForm",
+   "filePath": "app.js",
+   "lineRange": [
+    1717,
+    1747
+   ],
+   "summary": "Opens the transaction/account modal in create or edit mode, resetting state and wiring the submit handler.",
+   "tags": [
+    "forms",
+    "modal",
+    "state",
+    "navigation"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:deleteBy",
+   "type": "function",
+   "name": "deleteBy",
+   "filePath": "app.js",
+   "lineRange": [
+    1875,
+    1904
+   ],
+   "summary": "Deletes a transaction, asset or debt after confirmation, removing related ledger movements and refreshing the view.",
+   "tags": [
+    "deletion",
+    "ledger",
+    "confirmation",
+    "mutations"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:renderAccountHistory",
+   "type": "function",
+   "name": "renderAccountHistory",
+   "filePath": "app.js",
+   "lineRange": [
+    474,
+    502
+   ],
+   "summary": "Renders the account history dialog for an account, paging through movements and showing running balances.",
+   "tags": [
+    "account-history",
+    "rendering",
+    "movements",
+    "balances"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:fetchAccountHistoryPage",
+   "type": "function",
+   "name": "fetchAccountHistoryPage",
+   "filePath": "app.js",
+   "lineRange": [
+    1110,
+    1135
+   ],
+   "summary": "Fetches one page of account movements for an account using cursor pagination and descending order.",
+   "tags": [
+    "supabase",
+    "pagination",
+    "movements",
+    "queries"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:renderOverview",
+   "type": "function",
+   "name": "renderOverview",
+   "filePath": "app.js",
+   "lineRange": [
+    370,
+    394
+   ],
+   "summary": "Renders the overview tab with summary cards, recent transactions and the comparison chart.",
+   "tags": [
+    "rendering",
+    "overview",
+    "summary",
+    "dashboard"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:updateTransactionPreview",
+   "type": "function",
+   "name": "updateTransactionPreview",
+   "filePath": "app.js",
+   "lineRange": [
+    1636,
+    1660
+   ],
+   "summary": "Updates the live balance preview while the transaction form is edited, validating linked accounts and amounts.",
+   "tags": [
+    "forms",
+    "validation",
+    "preview",
+    "balances"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:loadMoreAccounts",
+   "type": "function",
+   "name": "loadMoreAccounts",
+   "filePath": "app.js",
+   "lineRange": [
+    1986,
+    2010
+   ],
+   "summary": "Loads the next page of accounts for a kind and appends them to the account list.",
+   "tags": [
+    "pagination",
+    "accounts",
+    "supabase"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:normalizeTransaction",
+   "type": "function",
+   "name": "normalizeTransaction",
+   "filePath": "app.js",
+   "lineRange": [
+    973,
+    996
+   ],
+   "summary": "Normalizes a raw Supabase transaction row into the app's canonical fields, defaulting dates and amounts.",
+   "tags": [
+    "normalization",
+    "transactions",
+    "data-shape"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:loadMoreAccountHistory",
+   "type": "function",
+   "name": "loadMoreAccountHistory",
+   "filePath": "app.js",
+   "lineRange": [
+    228,
+    250
+   ],
+   "summary": "Appends the next page of account movements to the open history dialog and updates its pagination state.",
+   "tags": [
+    "account-history",
+    "pagination",
+    "movements"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:friendlyError",
+   "type": "function",
+   "name": "friendlyError",
+   "filePath": "app.js",
+   "lineRange": [
+    1689,
+    1710
+   ],
+   "summary": "Converts Supabase, network and validation errors into short user-facing Vietnamese messages.",
+   "tags": [
+    "errors",
+    "i18n",
+    "user-feedback",
+    "supabase"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:app.js:renderCategoryManager",
+   "type": "function",
+   "name": "renderCategoryManager",
+   "filePath": "app.js",
+   "lineRange": [
+    588,
+    608
+   ],
+   "summary": "Renders the category manager list with its add/edit controls for transaction categories.",
+   "tags": [
+    "categories",
+    "rendering",
+    "manager",
+    "forms"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:renderAssets",
+   "type": "function",
+   "name": "renderAssets",
+   "filePath": "app.js",
+   "lineRange": [
+    443,
+    462
+   ],
+   "summary": "Renders the assets tab, including asset rows, totals and account-type filters.",
+   "tags": [
+    "assets",
+    "rendering",
+    "dashboard",
+    "filters"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:failAuthStartup",
+   "type": "function",
+   "name": "failAuthStartup",
+   "filePath": "app.js",
+   "lineRange": [
+    811,
+    830
+   ],
+   "summary": "Records a fatal auth startup failure and shows the auth gate with a retry path.",
+   "tags": [
+    "auth",
+    "errors",
+    "startup",
+    "ui-state"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:loadSpaces",
+   "type": "function",
+   "name": "loadSpaces",
+   "filePath": "app.js",
+   "lineRange": [
+    937,
+    956
+   ],
+   "summary": "Fetches the spaces the signed-in user belongs to and stores them for the space switcher.",
+   "tags": [
+    "spaces",
+    "supabase",
+    "queries",
+    "auth"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchAllTransactions",
+   "type": "function",
+   "name": "fetchAllTransactions",
+   "filePath": "app.js",
+   "lineRange": [
+    1017,
+    1036
+   ],
+   "summary": "Pages through every transaction for a space until the cursor is exhausted and returns the full collection.",
+   "tags": [
+    "supabase",
+    "pagination",
+    "transactions",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:renderAccountRow",
+   "type": "function",
+   "name": "renderAccountRow",
+   "filePath": "app.js",
+   "lineRange": [
+    423,
+    441
+   ],
+   "summary": "Renders a single account row with its balance, type and edit/delete actions.",
+   "tags": [
+    "accounts",
+    "rendering",
+    "rows",
+    "actions"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:renderShareableAccounts",
+   "type": "function",
+   "name": "renderShareableAccounts",
+   "filePath": "app.js",
+   "lineRange": [
+    1366,
+    1384
+   ],
+   "summary": "Renders the shareable account selector used when creating transfers and split entries.",
+   "tags": [
+    "accounts",
+    "rendering",
+    "transfers",
+    "forms"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:renderTransactions",
+   "type": "function",
+   "name": "renderTransactions",
+   "filePath": "app.js",
+   "lineRange": [
+    396,
+    413
+   ],
+   "summary": "Renders the transactions tab, applying the current filter and paginating the visible list.",
+   "tags": [
+    "transactions",
+    "rendering",
+    "filters",
+    "pagination"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:renderFinanceTypeManager",
+   "type": "function",
+   "name": "renderFinanceTypeManager",
+   "filePath": "app.js",
+   "lineRange": [
+    610,
+    627
+   ],
+   "summary": "Renders the finance-type manager, listing asset and liability types with their labels.",
+   "tags": [
+    "finance-types",
+    "rendering",
+    "manager",
+    "settings"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:checkAuthSession",
+   "type": "function",
+   "name": "checkAuthSession",
+   "filePath": "app.js",
+   "lineRange": [
+    832,
+    849
+   ],
+   "summary": "Checks the stored Supabase session and refreshes it, routing expired sessions to the auth gate.",
+   "tags": [
+    "auth",
+    "supabase",
+    "session",
+    "startup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchTransactionPage",
+   "type": "function",
+   "name": "fetchTransactionPage",
+   "filePath": "app.js",
+   "lineRange": [
+    998,
+    1015
+   ],
+   "summary": "Fetches one page of space transactions through the RPC with cursor pagination and an optional type filter.",
+   "tags": [
+    "supabase",
+    "pagination",
+    "transactions",
+    "rpc"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:openAccountHistory",
+   "type": "function",
+   "name": "openAccountHistory",
+   "filePath": "app.js",
+   "lineRange": [
+    210,
+    226
+   ],
+   "summary": "Opens the account history dialog for an account and loads its first page of movements.",
+   "tags": [
+    "account-history",
+    "dialog",
+    "movements",
+    "ui-state"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:rpcWithName",
+   "type": "function",
+   "name": "rpcWithName",
+   "filePath": "app.js",
+   "lineRange": [
+    748,
+    764
+   ],
+   "summary": "Calls a Supabase RPC scoped to the current space and normalizes the response for the UI.",
+   "tags": [
+    "supabase",
+    "rpc",
+    "queries",
+    "errors"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchAccountPage",
+   "type": "function",
+   "name": "fetchAccountPage",
+   "filePath": "app.js",
+   "lineRange": [
+    1038,
+    1054
+   ],
+   "summary": "Fetches one page of accounts of a kind, optionally including archived accounts.",
+   "tags": [
+    "supabase",
+    "pagination",
+    "accounts",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:transactionFormState",
+   "type": "function",
+   "name": "transactionFormState",
+   "filePath": "app.js",
+   "lineRange": [
+    263,
+    278
+   ],
+   "summary": "Builds the form state for a transaction, deriving date, amount, category and linked accounts.",
+   "tags": [
+    "forms",
+    "transactions",
+    "state",
+    "validation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:transactionPayload",
+   "type": "function",
+   "name": "transactionPayload",
+   "filePath": "app.js",
+   "lineRange": [
+    1317,
+    1332
+   ],
+   "summary": "Maps a form transaction to the payload shape expected by the database RPC.",
+   "tags": [
+    "forms",
+    "payloads",
+    "transactions",
+    "supabase"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:pendingTransactionLinks",
+   "type": "function",
+   "name": "pendingTransactionLinks",
+   "filePath": "app.js",
+   "lineRange": [
+    1619,
+    1634
+   ],
+   "summary": "Collects the linked accounts and purposes for a transaction being drafted in the form.",
+   "tags": [
+    "forms",
+    "transactions",
+    "state",
+    "validation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:assertSufficientBalances",
+   "type": "function",
+   "name": "assertSufficientBalances",
+   "filePath": "app.js",
+   "lineRange": [
+    1662,
+    1677
+   ],
+   "summary": "Throws a validation error when a transfer or split would overdraw the selected source account.",
+   "tags": [
+    "validation",
+    "balances",
+    "transfers",
+    "forms"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:reportPeriod",
+   "type": "function",
+   "name": "reportPeriod",
+   "filePath": "app.js",
+   "lineRange": [
+    958,
+    971
+   ],
+   "summary": "Returns the start and end timestamps for the currently selected reporting period.",
+   "tags": [
+    "dates",
+    "reporting",
+    "period",
+    "utils"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchLiquidAssetPage",
+   "type": "function",
+   "name": "fetchLiquidAssetPage",
+   "filePath": "app.js",
+   "lineRange": [
+    1056,
+    1068
+   ],
+   "summary": "Fetches one page of liquid accounts used by the quick overview balances.",
+   "tags": [
+    "supabase",
+    "accounts",
+    "pagination",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchMovementPage",
+   "type": "function",
+   "name": "fetchMovementPage",
+   "filePath": "app.js",
+   "lineRange": [
+    1096,
+    1108
+   ],
+   "summary": "Fetches one page of account movements for a space with cursor pagination.",
+   "tags": [
+    "supabase",
+    "movements",
+    "pagination",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:accountOptions",
+   "type": "function",
+   "name": "accountOptions",
+   "filePath": "app.js",
+   "lineRange": [
+    1561,
+    1573
+   ],
+   "summary": "Builds the option list for an account select, labeling each account by kind and name.",
+   "tags": [
+    "forms",
+    "accounts",
+    "selects",
+    "rendering"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:updateAccountTypeOptions",
+   "type": "function",
+   "name": "updateAccountTypeOptions",
+   "filePath": "app.js",
+   "lineRange": [
+    1803,
+    1815
+   ],
+   "summary": "Refreshes the account-type select options from the loaded account types.",
+   "tags": [
+    "forms",
+    "accounts",
+    "rendering",
+    "state"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:financialNumber",
+   "type": "function",
+   "name": "financialNumber",
+   "filePath": "app.js",
+   "lineRange": [
+    51,
+    62
+   ],
+   "summary": "Parses and validates a numeric financial value, throwing InvalidFinancialDataError when the result is not finite.",
+   "tags": [
+    "validation",
+    "money",
+    "errors",
+    "numbers"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:mergeLabeledAmounts",
+   "type": "function",
+   "name": "mergeLabeledAmounts",
+   "filePath": "app.js",
+   "lineRange": [
+    82,
+    93
+   ],
+   "summary": "Sums amounts grouped by a label field and returns a label-to-total map.",
+   "tags": [
+    "aggregation",
+    "utils",
+    "amounts",
+    "data-shape"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:transactionDateTimestamp",
+   "type": "function",
+   "name": "transactionDateTimestamp",
+   "filePath": "app.js",
+   "lineRange": [
+    109,
+    120
+   ],
+   "summary": "Converts a transaction date input into the timestamp expected by the database.",
+   "tags": [
+    "dates",
+    "transactions",
+    "utils",
+    "timezone"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:withStartupTimeout",
+   "type": "function",
+   "name": "withStartupTimeout",
+   "filePath": "app.js",
+   "lineRange": [
+    730,
+    741
+   ],
+   "summary": "Wraps a startup promise with a timeout so a hung Supabase call falls back to the auth gate.",
+   "tags": [
+    "supabase",
+    "startup",
+    "timeout",
+    "error-handling"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchAllAccounts",
+   "type": "function",
+   "name": "fetchAllAccounts",
+   "filePath": "app.js",
+   "lineRange": [
+    1070,
+    1081
+   ],
+   "summary": "Pages through and returns every account of a kind, including archived accounts when requested.",
+   "tags": [
+    "supabase",
+    "accounts",
+    "pagination",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:fetchAllMovements",
+   "type": "function",
+   "name": "fetchAllMovements",
+   "filePath": "app.js",
+   "lineRange": [
+    1083,
+    1094
+   ],
+   "summary": "Pages through and returns all account movements for a space.",
+   "tags": [
+    "supabase",
+    "movements",
+    "pagination",
+    "queries"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:getAccountTypeId",
+   "type": "function",
+   "name": "getAccountTypeId",
+   "filePath": "app.js",
+   "lineRange": [
+    1333,
+    1344
+   ],
+   "summary": "Resolves an account type id from a code or explicit id, falling back to the default type.",
+   "tags": [
+    "accounts",
+    "utils",
+    "lookup",
+    "types"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:isServiceRoleKey",
+   "type": "function",
+   "name": "isServiceRoleKey",
+   "filePath": "app.js",
+   "lineRange": [
+    281,
+    291
+   ],
+   "summary": "Detects Supabase service-role or secret keys in a value so they are never sent to the client.",
+   "tags": [
+    "security",
+    "supabase",
+    "keys",
+    "validation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:replaceCloudData",
+   "type": "function",
+   "name": "replaceCloudData",
+   "filePath": "app.js",
+   "lineRange": [
+    1354,
+    1364
+   ],
+   "summary": "Replaces the cloud data for the current space, refusing to overwrite a family space from a personal backup.",
+   "tags": [
+    "sync",
+    "mutations",
+    "spaces",
+    "security"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:readTransactionFields",
+   "type": "function",
+   "name": "readTransactionFields",
+   "filePath": "app.js",
+   "lineRange": [
+    1575,
+    1585
+   ],
+   "summary": "Reads and sanitizes the transaction form inputs, returning null when required fields are missing.",
+   "tags": [
+    "forms",
+    "transactions",
+    "validation",
+    "inputs"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:financialArray",
+   "type": "function",
+   "name": "financialArray",
+   "filePath": "app.js",
+   "lineRange": [
+    63,
+    72
+   ],
+   "summary": "Validates that a value is an array and returns it, or an empty array when null.",
+   "tags": [
+    "validation",
+    "arrays",
+    "utils",
+    "data-shape"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:totals",
+   "type": "function",
+   "name": "totals",
+   "filePath": "app.js",
+   "lineRange": [
+    331,
+    340
+   ],
+   "summary": "Computes aggregate totals (income, expense and counts) for the loaded transaction list.",
+   "tags": [
+    "aggregation",
+    "transactions",
+    "summary",
+    "utils"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:app.js:validateFinanceTypeLabel",
+   "type": "function",
+   "name": "validateFinanceTypeLabel",
+   "filePath": "app.js",
+   "lineRange": [
+    629,
+    638
+   ],
+   "summary": "Validates a finance-type label for uniqueness and allowed length.",
+   "tags": [
+    "validation",
+    "finance-types",
+    "labels",
+    "forms"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:comparison-chart.js",
+   "type": "file",
+   "name": "comparison-chart.js",
+   "filePath": "comparison-chart.js",
+   "summary": "Dependency-free UMD helper that renders an accessible SVG income, expense and net cash-flow comparison chart from two period summaries.",
+   "tags": [
+    "utility",
+    "chart",
+    "rendering",
+    "svg",
+    "umd"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "UMD wrapper (global + CommonJS) so it loads as a classic script in index.html and can be required in Node tests."
+  },
+  {
+   "id": "function:comparison-chart.js:render",
+   "type": "function",
+   "name": "render",
+   "filePath": "comparison-chart.js",
+   "lineRange": [
+    37,
+    118
+   ],
+   "summary": "Builds the SVG figure (grid, bars, axis labels, legend and accessible description) for one or two periods, throwing on non-finite values or a missing formatter.",
+   "tags": [
+    "rendering",
+    "charts",
+    "svg",
+    "accessibility"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:comparison-chart.js:compactCurrency",
+   "type": "function",
+   "name": "compactCurrency",
+   "filePath": "comparison-chart.js",
+   "lineRange": [
+    12,
+    24
+   ],
+   "summary": "Formats a number in Vietnamese currency units (tỷ / tr / N) with compact ticks for the chart axis.",
+   "tags": [
+    "formatting",
+    "money",
+    "i18n",
+    "utils"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:scripts/build.js",
+   "type": "file",
+   "name": "build.js",
+   "filePath": "scripts/build.js",
+   "summary": "Build script that validates Supabase URL/key environment variables and copies the static app into dist/ with a generated supabase-config.js.",
+   "tags": [
+    "build-system",
+    "deployment",
+    "security",
+    "configuration"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:server.js",
+   "type": "file",
+   "name": "server.js",
+   "filePath": "server.js",
+   "summary": "Minimal static file server for local development, serving the app from the project root on 127.0.0.1:3000 with path-traversal protection.",
+   "tags": [
+    "development",
+    "server",
+    "static-files",
+    "local-dev"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/functions/delete-transfer-transaction.sql",
+   "type": "file",
+   "name": "delete-transfer-transaction.sql",
+   "filePath": "src/functions/delete-transfer-transaction.sql",
+   "summary": "PL/pgSQL function that reverses a bank transfer: rebooks the opposite movement for every related account_movements row, deletes the linked transactions and returns a JSON result.",
+   "tags": [
+    "migration",
+    "plpgsql",
+    "ledger",
+    "data-integrity"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/functions/delete-transfer-transaction.sql:delete_transfer_by_id",
+   "type": "function",
+   "name": "delete_transfer_by_id",
+   "filePath": "src/functions/delete-transfer-transaction.sql",
+   "lineRange": [
+    1,
+    71
+   ],
+   "summary": "Reverses a transfer by re-booking negated movements, deleting the linked transactions, and returning a JSON success or failure payload with advisory locking and exception handling.",
+   "tags": [
+    "plpgsql",
+    "ledger",
+    "transfers",
+    "transactions"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:supabase-config.example.js",
+   "type": "file",
+   "name": "supabase-config.example.js",
+   "filePath": "supabase-config.example.js",
+   "summary": "Browser template for the Supabase URL and public anon/publishable key consumed by app.js; copy to supabase-config.js and never place a service-role key here.",
+   "tags": [
+    "configuration",
+    "supabase",
+    "client-config",
+    "security"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "config:supabase/config.toml",
+   "type": "config",
+   "name": "config.toml",
+   "filePath": "supabase/config.toml",
+   "summary": "Supabase CLI project configuration declaring the project id and enabling JWT verification for the send-invite Edge Function.",
+   "tags": [
+    "configuration",
+    "supabase",
+    "edge-functions",
+    "security"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:supabase/functions/send-invite/index.ts",
+   "type": "file",
+   "name": "index.ts",
+   "filePath": "supabase/functions/send-invite/index.ts",
+   "summary": "Supabase Edge Function that validates a signed-in caller, creates a single-use space invite token and emails it through Resend.",
+   "tags": [
+    "api-handler",
+    "supabase-functions",
+    "email",
+    "invitation",
+    "typescript"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Deno/TypeScript Edge Function using the Supabase JS client and the Web Response API; calls create_space_invite and revoke_space_invite RPCs."
+  },
+  {
+   "id": "file:supabase/schema.sql",
+   "type": "file",
+   "name": "schema.sql",
+   "filePath": "supabase/schema.sql",
+   "summary": "Supabase SQL schema defining the personal/family space model (spaces, space_members, transactions, assets, debts, space_invites) with RLS policies, helper functions and indexes for secure shared access.",
+   "tags": [
+    "database",
+    "schema",
+    "supabase",
+    "rls",
+    "migration"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "table:supabase/schema.sql:spaces",
+   "type": "table",
+   "name": "spaces",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    6,
+    12
+   ],
+   "summary": "Personal or family space container with an owner and a kind, enforcing one personal space per owner.",
+   "tags": [
+    "spaces",
+    "ownership",
+    "household"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:space_members",
+   "type": "table",
+   "name": "space_members",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    18,
+    25
+   ],
+   "summary": "Membership join table between spaces and auth.users carrying the role (owner/admin/member) and cached member email.",
+   "tags": [
+    "membership",
+    "authorization",
+    "spaces"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:transactions",
+   "type": "table",
+   "name": "transactions",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    84,
+    94
+   ],
+   "summary": "Financial ledger entries (income, expense or transfer) scoped to a space with category, note and date.",
+   "tags": [
+    "ledger",
+    "transactions",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:assets",
+   "type": "table",
+   "name": "assets",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    103,
+    111
+   ],
+   "summary": "Asset records per space with type and value used in net-worth and liquid-balance calculations.",
+   "tags": [
+    "assets",
+    "net-worth",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:debts",
+   "type": "table",
+   "name": "debts",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    120,
+    129
+   ],
+   "summary": "Debt and liability records per space with amount, due date and type.",
+   "tags": [
+    "debts",
+    "liabilities",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:space_invites",
+   "type": "table",
+   "name": "space_invites",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    138,
+    149
+   ],
+   "summary": "Single-use, hashed and expiring space invitations with invitee email, creator and accept/revoke timestamps.",
+   "tags": [
+    "invitations",
+    "security",
+    "spaces",
+    "sharing"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:supabase/verification/ledger-parity.sql",
+   "type": "file",
+   "name": "ledger-parity.sql",
+   "filePath": "supabase/verification/ledger-parity.sql",
+   "summary": "Verification query that recomputes account balances and compares them with the ledger summary, returning drift rows used to prove migration parity.",
+   "tags": [
+    "verification",
+    "ledger",
+    "reconciliation",
+    "sql"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:supabase/verification/rpc-diagnostics.sql",
+   "type": "file",
+   "name": "rpc-diagnostics.sql",
+   "filePath": "supabase/verification/rpc-diagnostics.sql",
+   "summary": "Diagnostic SQL that calls the space-invitation and ledger RPCs to surface permission, search_path or signature problems during deployment checks.",
+   "tags": [
+    "verification",
+    "rpc",
+    "diagnostics",
+    "sql"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:test_migration.mjs",
+   "type": "file",
+   "name": "test_migration.mjs",
+   "filePath": "test_migration.mjs",
+   "summary": "Ad-hoc PGlite harness that applies a Supabase migration and prints sample RPC outputs (format_change_text and get_space_financial_summary_comparison) to check behavior locally.",
+   "tags": [
+    "testing",
+    "migration",
+    "pglite",
+    "manual-verification"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:tests/ledger.integration.test.mjs",
+   "type": "file",
+   "name": "ledger.integration.test.mjs",
+   "filePath": "tests/ledger.integration.test.mjs",
+   "summary": "Integration tests that load ledger migrations into PGlite and assert transaction, balance, transfer and share-history behavior against the real SQL.",
+   "tags": [
+    "test",
+    "integration",
+    "ledger",
+    "supabase",
+    "pglite"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:tests/ledger.test.js",
+   "type": "file",
+   "name": "ledger.test.js",
+   "filePath": "tests/ledger.test.js",
+   "summary": "Static regression tests that read the ledger migrations and app.js source and assert the SQL RPC names, ledger shapes and migration ordering.",
+   "tags": [
+    "test",
+    "static-analysis",
+    "ledger",
+    "regression"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:tests/sharing.test.js",
+   "type": "file",
+   "name": "sharing.test.js",
+   "filePath": "tests/sharing.test.js",
+   "summary": "Security regression tests that assert row-level security policies, invite hashing/expiry, client space scoping and the send-invite function's authentication checks.",
+   "tags": [
+    "test",
+    "security",
+    "rls",
+    "sharing"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:tests/startup.test.js",
+   "type": "file",
+   "name": "startup.test.js",
+   "filePath": "tests/startup.test.js",
+   "summary": "Browser-style startup tests that run app.js in a VM with a fake DOM/Supabase and exercise auth, forms, balances, navigation and error paths.",
+   "tags": [
+    "test",
+    "ui",
+    "dom",
+    "supabase",
+    "startup"
+   ],
+   "complexity": "complex"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:loadSpaceData",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:handleSession",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderAnalysis",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:switchSpace",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderFamilyManagement",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:startupErrorMessage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:editItem",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderConnection",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:validateData",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:initializeSupabase",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:formatMoneyInput",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:refreshSpaces",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:openForm",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:deleteBy",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderAccountHistory",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchAccountHistoryPage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderOverview",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:updateTransactionPreview",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:loadMoreAccounts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:normalizeTransaction",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:loadMoreAccountHistory",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:friendlyError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderCategoryManager",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderAssets",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:failAuthStartup",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:loadSpaces",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchAllTransactions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderAccountRow",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderShareableAccounts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderTransactions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:renderFinanceTypeManager",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:checkAuthSession",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchTransactionPage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:openAccountHistory",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:rpcWithName",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchAccountPage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:transactionFormState",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:transactionPayload",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:pendingTransactionLinks",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:assertSufficientBalances",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:reportPeriod",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchLiquidAssetPage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchMovementPage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:accountOptions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:updateAccountTypeOptions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:financialNumber",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:mergeLabeledAmounts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:transactionDateTimestamp",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:withStartupTimeout",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchAllAccounts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:fetchAllMovements",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:getAccountTypeId",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:isServiceRoleKey",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:replaceCloudData",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:readTransactionFields",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:financialArray",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:totals",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:app.js",
+   "target": "function:app.js:validateFinanceTypeLabel",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:comparison-chart.js",
+   "target": "function:comparison-chart.js:render",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:comparison-chart.js",
+   "target": "function:comparison-chart.js:compactCurrency",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:comparison-chart.js",
+   "target": "function:comparison-chart.js:render",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:app.js:renderAnalysis",
+   "target": "function:comparison-chart.js:render",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/functions/delete-transfer-transaction.sql",
+   "target": "function:src/functions/delete-transfer-transaction.sql:delete_transfer_by_id",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "config:supabase/config.toml",
+   "target": "file:supabase/functions/send-invite/index.ts",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:supabase-config.example.js",
+   "target": "file:app.js",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:spaces",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:space_members",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:transactions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:assets",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:debts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:space_invites",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/functions/send-invite/index.ts",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:supabase/config.toml",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/ledger-parity.sql",
+   "target": "file:tests/ledger.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/rpc-diagnostics.sql",
+   "target": "file:tests/ledger.integration.test.mjs",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/ledger.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/startup.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/ledger-parity.sql",
+   "target": "file:supabase/schema.sql",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/rpc-diagnostics.sql",
+   "target": "file:supabase/schema.sql",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

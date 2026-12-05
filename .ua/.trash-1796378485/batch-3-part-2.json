@@ -1,0 +1,336 @@
+{
+ "nodes": [
+  {
+   "id": "file:supabase/schema.sql",
+   "type": "file",
+   "name": "schema.sql",
+   "filePath": "supabase/schema.sql",
+   "summary": "Supabase SQL schema defining the personal/family space model (spaces, space_members, transactions, assets, debts, space_invites) with RLS policies, helper functions and indexes for secure shared access.",
+   "tags": [
+    "database",
+    "schema",
+    "supabase",
+    "rls",
+    "migration"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "table:supabase/schema.sql:spaces",
+   "type": "table",
+   "name": "spaces",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    6,
+    12
+   ],
+   "summary": "Personal or family space container with an owner and a kind, enforcing one personal space per owner.",
+   "tags": [
+    "spaces",
+    "ownership",
+    "household"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:space_members",
+   "type": "table",
+   "name": "space_members",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    18,
+    25
+   ],
+   "summary": "Membership join table between spaces and auth.users carrying the role (owner/admin/member) and cached member email.",
+   "tags": [
+    "membership",
+    "authorization",
+    "spaces"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:transactions",
+   "type": "table",
+   "name": "transactions",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    84,
+    94
+   ],
+   "summary": "Financial ledger entries (income, expense or transfer) scoped to a space with category, note and date.",
+   "tags": [
+    "ledger",
+    "transactions",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:assets",
+   "type": "table",
+   "name": "assets",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    103,
+    111
+   ],
+   "summary": "Asset records per space with type and value used in net-worth and liquid-balance calculations.",
+   "tags": [
+    "assets",
+    "net-worth",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:debts",
+   "type": "table",
+   "name": "debts",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    120,
+    129
+   ],
+   "summary": "Debt and liability records per space with amount, due date and type.",
+   "tags": [
+    "debts",
+    "liabilities",
+    "financial"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "table:supabase/schema.sql:space_invites",
+   "type": "table",
+   "name": "space_invites",
+   "filePath": "supabase/schema.sql",
+   "lineRange": [
+    138,
+    149
+   ],
+   "summary": "Single-use, hashed and expiring space invitations with invitee email, creator and accept/revoke timestamps.",
+   "tags": [
+    "invitations",
+    "security",
+    "spaces",
+    "sharing"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:supabase/verification/ledger-parity.sql",
+   "type": "file",
+   "name": "ledger-parity.sql",
+   "filePath": "supabase/verification/ledger-parity.sql",
+   "summary": "Verification query that recomputes account balances and compares them with the ledger summary, returning drift rows used to prove migration parity.",
+   "tags": [
+    "verification",
+    "ledger",
+    "reconciliation",
+    "sql"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:supabase/verification/rpc-diagnostics.sql",
+   "type": "file",
+   "name": "rpc-diagnostics.sql",
+   "filePath": "supabase/verification/rpc-diagnostics.sql",
+   "summary": "Diagnostic SQL that calls the space-invitation and ledger RPCs to surface permission, search_path or signature problems during deployment checks.",
+   "tags": [
+    "verification",
+    "rpc",
+    "diagnostics",
+    "sql"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:test_migration.mjs",
+   "type": "file",
+   "name": "test_migration.mjs",
+   "filePath": "test_migration.mjs",
+   "summary": "Ad-hoc PGlite harness that applies a Supabase migration and prints sample RPC outputs (format_change_text and get_space_financial_summary_comparison) to check behavior locally.",
+   "tags": [
+    "testing",
+    "migration",
+    "pglite",
+    "manual-verification"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:tests/ledger.integration.test.mjs",
+   "type": "file",
+   "name": "ledger.integration.test.mjs",
+   "filePath": "tests/ledger.integration.test.mjs",
+   "summary": "Integration tests that load ledger migrations into PGlite and assert transaction, balance, transfer and share-history behavior against the real SQL.",
+   "tags": [
+    "test",
+    "integration",
+    "ledger",
+    "supabase",
+    "pglite"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:tests/ledger.test.js",
+   "type": "file",
+   "name": "ledger.test.js",
+   "filePath": "tests/ledger.test.js",
+   "summary": "Static regression tests that read the ledger migrations and app.js source and assert the SQL RPC names, ledger shapes and migration ordering.",
+   "tags": [
+    "test",
+    "static-analysis",
+    "ledger",
+    "regression"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:tests/sharing.test.js",
+   "type": "file",
+   "name": "sharing.test.js",
+   "filePath": "tests/sharing.test.js",
+   "summary": "Security regression tests that assert row-level security policies, invite hashing/expiry, client space scoping and the send-invite function's authentication checks.",
+   "tags": [
+    "test",
+    "security",
+    "rls",
+    "sharing"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:tests/startup.test.js",
+   "type": "file",
+   "name": "startup.test.js",
+   "filePath": "tests/startup.test.js",
+   "summary": "Browser-style startup tests that run app.js in a VM with a fake DOM/Supabase and exercise auth, forms, balances, navigation and error paths.",
+   "tags": [
+    "test",
+    "ui",
+    "dom",
+    "supabase",
+    "startup"
+   ],
+   "complexity": "complex"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:spaces",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:space_members",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:transactions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:assets",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:debts",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "table:supabase/schema.sql:space_invites",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:supabase/schema.sql",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/functions/send-invite/index.ts",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:supabase/config.toml",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/ledger-parity.sql",
+   "target": "file:tests/ledger.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/rpc-diagnostics.sql",
+   "target": "file:tests/ledger.integration.test.mjs",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/ledger.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/sharing.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:app.js",
+   "target": "file:tests/startup.test.js",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/ledger-parity.sql",
+   "target": "file:supabase/schema.sql",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:supabase/verification/rpc-diagnostics.sql",
+   "target": "file:supabase/schema.sql",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

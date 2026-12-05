@@ -637,7 +637,15 @@
     return normalized;
   }
 
-  function renderAll() { renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
+  function isReadOnlySpace() { return activeSpace?.kind === 'family'; }
+
+  function applySpaceMode() {
+    const readOnly = isReadOnlySpace();
+    $('#mainContent').classList.toggle('space-readonly', readOnly);
+    $('#readonlyNotice').hidden = !readOnly;
+  }
+
+  function renderAll() { applySpaceMode(); renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
 
   function setCloudStatus(message, isError = false) {
     const notice = $('#cloudStatus');
@@ -1688,6 +1696,7 @@
 
   function friendlyError(error) {
     const message = String(error?.message || error || '');
+    if (/Family spaces are read-only/.test(message)) return 'Không gian gia đình chỉ để xem. Hãy ghi ở không gian cá nhân của bạn.';
     if (error?.code === 'PGRST202' && error?.rpcName === 'remove_space_account') {
       return 'Database chưa có hàm xóa tài khoản. Hãy chạy migration 20261204000000_hard_delete_and_adjustment_audit.sql trên Supabase.';
     }
@@ -1715,6 +1724,7 @@
   }
 
   function openForm(mode, event) {
+    if (isReadOnlySpace()) { setCloudStatus('Không gian gia đình chỉ để xem. Hãy ghi ở không gian cá nhân của bạn.', true); return; }
     modalTrigger = event?.currentTarget || document.activeElement;
     editingItem = null;
     formMode = mode;
@@ -1747,6 +1757,7 @@
   }
 
   function editItem(kind, id) {
+    if (isReadOnlySpace()) return;
     const collection = kind === 'transaction' ? data.transactions : kind === 'asset' ? data.assets : data.debts;
     const item = collection.find((entry) => entry.id === id);
     if (!item) return;

@@ -1,0 +1,475 @@
+{
+  "nodes": [
+    {
+      "id": "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127000000_financial_ledger_reporting.sql",
+      "summary": "Adds the asset/debt link columns and the balance-effect column to transactions, with foreign keys, a consistency check and indexes for account-linked queries. A trigger keeps linked asset and debt balances in sync when linked transactions are inserted, updated or deleted.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transaction_categories",
+      "type": "table",
+      "name": "transaction_categories",
+      "filePath": "supabase/migrations/20261127000000_financial_ledger_reporting.sql",
+      "summary": "Creates the per-space income/expense category table with unique active labels and row-level security for members. It is seeded with eight default Vietnamese labels on space creation and backfilled for existing spaces.",
+      "tags": [
+        "migration",
+        "database",
+        "categories",
+        "rls",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "type": "table",
+      "name": "account_movements",
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "summary": "Creates the durable, space-scoped movement ledger with opening, purchase, transfer, repayment, transaction and reversal movement types, unique idempotency keys and indexes for per-account and per-transaction lookups. Existing balances are backfilled as opening snapshots and linked transactions are recorded as movement legs.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "movements",
+        "schema"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Data migration with idempotent backfills (opening snapshots, legacy finance types) and row-level triggers that mirror transaction effects into the ledger."
+    },
+    {
+      "id": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:space_finance_types",
+      "type": "table",
+      "name": "space_finance_types",
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "summary": "Creates the configurable per-space account type catalog with codes, liquidity flags and archival state, plus a unique space/kind/code constraint. Defaults are seeded, legacy asset and debt kinds are mapped into it, and every existing account is linked to a type with foreign keys.",
+      "tags": [
+        "migration",
+        "database",
+        "catalog",
+        "accounts",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:assets",
+      "type": "table",
+      "name": "assets",
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "summary": "Adds account_type_id and is_archived to assets, validates asset account types with a trigger, and backfills each existing asset to a finance type before adding the foreign key.",
+      "tags": [
+        "migration",
+        "database",
+        "accounts",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:debts",
+      "type": "table",
+      "name": "debts",
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "summary": "Adds account_type_id and is_archived to debts, validates liability account types with a trigger, and backfills each existing debt to a finance type before adding the foreign key.",
+      "tags": [
+        "migration",
+        "database",
+        "accounts",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127010000_account_movement_ledger.sql",
+      "summary": "Adds a second pair of linked asset/debt columns plus balance movement type columns so one transaction can carry two account legs, and replaces the transaction listing and summary RPCs to work from the movement ledger.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127120000_finance_dashboard_and_labels.sql",
+      "summary": "Adds the dashboard RPC layer on top of the ledger: category and account-type renaming with validation, paginated liquid-asset listing, summary v2 with net cash flow and savings rate, and a month-over-month comparison.",
+      "tags": [
+        "migration",
+        "database",
+        "reporting",
+        "dashboard",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql:account_movements",
+      "type": "table",
+      "name": "account_movements",
+      "filePath": "supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql",
+      "summary": "Overloads append_transaction_account_movement so the integer leg literals passed by the transaction trigger resolve through an explicit smallint cast, keeping the existing helper signature and fixing the type mismatch.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "fix",
+        "schema"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:supabase/migrations/20261127140000_fix_comparison_search_path.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127140000_fix_comparison_search_path.sql",
+      "summary": "Recreates get_space_financial_summary_comparison with schema-qualified format_change_text calls so it runs under the RPC's empty search_path, returning current and previous summaries plus income, expense, net and savings metrics.",
+      "tags": [
+        "migration",
+        "database",
+        "reporting",
+        "fix",
+        "schema"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:supabase/migrations/20261127150000_add_payment_method_to_transactions.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127150000_add_payment_method_to_transactions.sql",
+      "summary": "Adds a nullable payment_method text column to transactions constrained to cash or bank with a cash default, the first step in payment tracking.",
+      "tags": [
+        "migration",
+        "database",
+        "schema",
+        "columns"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql",
+      "summary": "Adds payment_method, expense_target, target_debt_id and target_asset_id to transactions so an expense can declare which debt or asset it targets, with set-null foreign keys.",
+      "tags": [
+        "migration",
+        "database",
+        "schema",
+        "columns"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql",
+      "summary": "Recreates list_space_transactions with a SELECT list matching its 22-column RETURNS TABLE, fixing the SQLSTATE 42804 datatype_mismatch that broke every RPC call. It also re-applies the payment and expense-target columns idempotently.",
+      "tags": [
+        "migration",
+        "database",
+        "reporting",
+        "fix",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:transaction_categories",
+      "type": "table",
+      "name": "transaction_categories",
+      "filePath": "supabase/migrations/20261130100000_safe_category_type_removal.sql",
+      "summary": "Safely removes a category: archives it when any transaction still uses its type and label, otherwise deletes it, behind a space-membership check.",
+      "tags": [
+        "migration",
+        "database",
+        "categories",
+        "security",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:space_finance_types",
+      "type": "table",
+      "name": "space_finance_types",
+      "filePath": "supabase/migrations/20261130100000_safe_category_type_removal.sql",
+      "summary": "Safely removes an account type: archives it when assets or debts still reference it, otherwise deletes it, behind a space-membership check.",
+      "tags": [
+        "migration",
+        "database",
+        "accounts",
+        "security",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261130120000_remove_space_account.sql:assets",
+      "type": "table",
+      "name": "assets",
+      "filePath": "supabase/migrations/20261130120000_remove_space_account.sql",
+      "summary": "Removes an asset: deletes it together with its opening movement when it has no transaction or movement history, otherwise archives it so linked transactions and reports stay intact.",
+      "tags": [
+        "migration",
+        "database",
+        "accounts",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261130120000_remove_space_account.sql:debts",
+      "type": "table",
+      "name": "debts",
+      "filePath": "supabase/migrations/20261130120000_remove_space_account.sql",
+      "summary": "Removes a liability: deletes it with its opening movement when unused, otherwise archives it so linked transactions and reports stay intact.",
+      "tags": [
+        "migration",
+        "database",
+        "accounts",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+      "type": "table",
+      "name": "account_movements",
+      "filePath": "supabase/migrations/20261203000000_account_balance_history.sql",
+      "summary": "Adds a paginated per-account balance history RPC that computes a chronological running balance from the movement ledger, with three-value cursor pagination and membership checks.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "reporting",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_balance_adjustment_logs",
+      "type": "table",
+      "name": "account_balance_adjustment_logs",
+      "filePath": "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql",
+      "summary": "Creates the append-only audit log for manual balance edits, storing balance delta, old and new balances, the acting user and a check that delta equals new minus old. Historical adjustments are migrated into it before being removed from the ledger.",
+      "tags": [
+        "migration",
+        "database",
+        "audit",
+        "schema"
+      ],
+      "complexity": "complex",
+      "languageNotes": "One-shot backfill copies existing adjustment movements into the new log before the ledger rejects and purges them."
+    },
+    {
+      "id": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "type": "table",
+      "name": "account_movements",
+      "filePath": "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql",
+      "summary": "Makes the ledger immutable for adjustments via a before-insert trigger, purges a deleted transaction's movements and reverts the affected account balances, and replaces remove_space_account so deleting an account unlinks its transactions and rolls back its transfers.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "audit",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql",
+      "summary": "Switches the balance-effect trigger to after insert or update and adds a before-delete trigger that removes a transaction's ledger rows and rolls back account balances.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "schema"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:supabase/migrations/20261205000000_shared_transaction_history.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261205000000_shared_transaction_history.sql",
+      "summary": "Lets members see transactions from every space they belong to in one history via list_visible_space_transactions, and adds get_visible_transaction_summary for per-space visible totals.",
+      "tags": [
+        "migration",
+        "database",
+        "reporting",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:transactions",
+      "type": "table",
+      "name": "transactions",
+      "filePath": "supabase/migrations/20261206000000_transfer_transaction_history.sql",
+      "summary": "Rewrites the visible history to show each paired account transfer as a single item, rolling up movements into one zero-sum two-leg row and adding transfer counts to the summary.",
+      "tags": [
+        "migration",
+        "database",
+        "reporting",
+        "schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:account_movements",
+      "type": "table",
+      "name": "account_movements",
+      "filePath": "supabase/migrations/20261206000000_transfer_transaction_history.sql",
+      "summary": "Supplies the transfer rollup: groups movements by transfer_id, requiring exactly one debit and one credit leg that sum to zero before the pair becomes one history entry.",
+      "tags": [
+        "migration",
+        "database",
+        "ledger",
+        "reporting",
+        "schema"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:transaction_categories",
+      "target": "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transaction_categories",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261130100000_safe_category_type_removal.sql:space_finance_types",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:space_finance_types",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261127130000_account_movement_leg_cast_fix.sql:account_movements",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:account_movements",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:account_movements",
+      "type": "migrates",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "table:supabase/migrations/20261127000000_financial_ledger_reporting.sql:transactions",
+      "target": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+      "target": "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:transactions",
+      "target": "table:supabase/migrations/20261129160000_fix_list_space_transactions_columns.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127120000_finance_dashboard_and_labels.sql:transactions",
+      "target": "table:supabase/migrations/20261127140000_fix_comparison_search_path.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127150000_add_payment_method_to_transactions.sql:transactions",
+      "target": "table:supabase/migrations/20261127160000_add_payment_and_expense_target_to_transactions.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261203000000_account_balance_history.sql:account_movements",
+      "target": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261205000000_shared_transaction_history.sql:transactions",
+      "target": "table:supabase/migrations/20261206000000_transfer_transaction_history.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:assets",
+      "target": "table:supabase/migrations/20261130120000_remove_space_account.sql:assets",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261127010000_account_movement_ledger.sql:debts",
+      "target": "table:supabase/migrations/20261130120000_remove_space_account.sql:debts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_balance_adjustment_logs",
+      "target": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:account_movements",
+      "target": "table:supabase/migrations/20261204000000_hard_delete_and_adjustment_audit.sql:transactions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}
