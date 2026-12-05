@@ -1893,9 +1893,7 @@
     if (kind === 'transaction') {
       if (!confirm('Xóa vĩnh viễn giao dịch này và các biến động số dư liên quan? Số dư tài khoản liên kết sẽ được hoàn lại. Thao tác này không thể hoàn tác.')) return;
       try {
-        const { error } = id.startsWith('transfer-')
-          ? await supabaseClient.rpc('delete_account_transfer', { p_space_id: activeSpace.id, p_transfer_id: id.slice('transfer-'.length) })
-          : await supabaseClient.from('transactions').delete().eq('id', id).eq('space_id', activeSpace.id);
+        const { error } = await supabaseClient.from('transactions').delete().eq('id', id).eq('space_id', activeSpace.id);
         if (error) throw error;
         data = await loadSpaceData(activeSpace.id, filter);
         renderAll();
@@ -2306,7 +2304,6 @@
     try {
       let item;
       let table;
-      let transfer = null;
       let transactionDate = null;
       if (formMode === 'transaction') {
         transactionDate = transactionDateTimestamp($('#transactionDateInput').value);
@@ -2315,7 +2312,12 @@
         if (transactionType === 'transfer') {
           if (!links.linkedAssetId || !links.linkedAssetId2) throw new Error('Chọn tài sản chuyển đi và tài sản nhận.');
           assertSufficientBalances(links, amount);
-          transfer = { sourceId: links.linkedAssetId, destinationId: links.linkedAssetId2 };
+          item = {
+            id:editingItem?.id || makeId(), type:'transfer', amount, category:'Chuyển khoản',
+            note:$('#noteInput').value.trim(), date:transactionDate, paymentMethod:editingItem?.paymentMethod || 'cash',
+            expenseTarget:'none', ...links, balanceMovementType:'transfer', balanceMovementType2:'transfer',
+          };
+          table = 'transactions';
         } else {
           assertSufficientBalances(links, amount);
           item = {
@@ -2343,22 +2345,7 @@
         table = 'debts';
       }
       if (!hasCloudSession()) throw new Error('Bạn cần đăng nhập trước khi lưu dữ liệu.');
-      if (transfer && editingItem) {
-        const { error } = await supabaseClient.rpc('update_account_transfer', {
-          p_space_id:activeSpace.id, p_transfer_id:editingItem.id.slice('transfer-'.length),
-          p_source_id:transfer.sourceId, p_destination_id:transfer.destinationId,
-          p_amount:amount, p_note:$('#noteInput').value.trim(), p_occurred_at:transactionDate,
-        });
-        if (error) throw error;
-      } else if (transfer) {
-        const { error } = await supabaseClient.rpc('record_account_transfer', {
-          p_space_id:activeSpace.id, p_movement_type:'transfer',
-          p_source_kind:'asset', p_source_id:transfer.sourceId,
-          p_destination_kind:'asset', p_destination_id:transfer.destinationId,
-          p_amount:amount, p_note:$('#noteInput').value.trim(), p_occurred_at:transactionDate,
-        });
-        if (error) throw error;
-      } else {
+      {
         const payload = table === 'transactions' ? transactionPayload(item) : table === 'assets' ? assetPayload(item) : debtPayload(item);
         if (editingItem) {
           item.id = editingItem.id;
