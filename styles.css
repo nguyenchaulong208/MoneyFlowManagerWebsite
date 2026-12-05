@@ -1154,3 +1154,14 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
   .activity-stat { padding: 11px 8px; }
   .activity-stat + .activity-stat { border-top: 1px solid var(--line); border-left: 0; }
 }
+
+/* Family spaces are view-only */
+.readonly-notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #cfe0d6; border-radius: 12px; background: #eef5f0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.5; }
+.readonly-notice b { color: var(--primary-deep); }
+.readonly-notice[hidden] { display: none; }
+.space-readonly [data-open-form],
+.space-readonly .row-actions,
+.space-readonly [data-edit-kind],
+.space-readonly [data-delete-asset],
+.space-readonly [data-delete-debt],
+.space-readonly [data-delete-transaction] { display: none !important; }
