@@ -360,7 +360,7 @@
         ? '<svg viewBox="0 0 24 24"><path d="M4 8h15m0 0-3-3m3 3-3 3M20 16H5m0 0 3 3m-3-3 3-3"/></svg>'
         : positive ? '<svg viewBox="0 0 24 24"><path d="M5 17 17 5m-9 0h9v9"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>'}</span><span class="transaction-main"><b>${escapeHtml(item.note || description)}</b><small>${escapeHtml(description)} · ${escapeHtml(date)}${sourceLabel ? ` · ${escapeHtml(sourceLabel)}` : ''}${flow.length ? ` · <span class="flow">${flow.map(escapeHtml).join(' → ')}</span>` : ''}</small></span>
       <span class="transaction-amount ${positive ? 'income' : ''}">${isTransfer ? '' : positive ? '+' : '−'}${formatMoney(item.amount)}</span>
-      ${!isTransfer && deletable && isCurrentSpace ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
+      ${deletable && isCurrentSpace ? `<span class="row-actions"><button type="button" data-edit-kind="transaction" data-edit-id="${escapeHtml(item.id)}" aria-label="Sửa giao dịch">Sửa</button><button type="button" data-delete-transaction="${escapeHtml(item.id)}" aria-label="Xóa giao dịch">×</button></span>` : ''}</div>`;
   }
 
   function empty(title) {
@@ -1729,7 +1729,7 @@
     editingItem = null;
     formMode = mode;
     transactionType = 'expense';
-    $$('[data-type]').forEach((button) => button.classList.toggle('active', button.dataset.type === transactionType));
+    $$('[data-type]').forEach((button) => { button.hidden = false; button.classList.toggle('active', button.dataset.type === transactionType); });
     setTransferTabVisible(true);
     $('#formTitle').textContent = mode === 'transaction' ? 'Ghi giao dịch' : mode === 'asset' ? 'Thêm tài sản' : 'Thêm khoản nợ';
     $('#transactionTypeGroup').hidden = mode !== 'transaction';
@@ -1770,8 +1770,13 @@
     if (kind === 'transaction') {
       transactionType = item.type;
       $('#transactionDateInput').value = localDateInputValue(item.date);
-      setTransferTabVisible(false);
-      $$('[data-type]').forEach((button) => button.classList.toggle('active', button.dataset.type === transactionType));
+      const editingTransfer = item.type === 'transfer';
+      setTransferTabVisible(editingTransfer);
+      $$('[data-type]').forEach((button) => {
+        button.classList.toggle('active', button.dataset.type === transactionType);
+        if (editingTransfer) button.hidden = button.dataset.type !== 'transfer';
+      });
+      if (editingTransfer) $('#transactionTypeGroup').classList.remove('segment-3');
       updateCategories();
       $('#categoryInput').value = item.category;
       $('#noteInput').value = item.note || '';
@@ -1888,7 +1893,9 @@
     if (kind === 'transaction') {
       if (!confirm('Xóa vĩnh viễn giao dịch này và các biến động số dư liên quan? Số dư tài khoản liên kết sẽ được hoàn lại. Thao tác này không thể hoàn tác.')) return;
       try {
-        const { error } = await supabaseClient.from('transactions').delete().eq('id', id).eq('space_id', activeSpace.id);
+        const { error } = id.startsWith('transfer-')
+          ? await supabaseClient.rpc('delete_account_transfer', { p_space_id: activeSpace.id, p_transfer_id: id.slice('transfer-'.length) })
+          : await supabaseClient.from('transactions').delete().eq('id', id).eq('space_id', activeSpace.id);
         if (error) throw error;
         data = await loadSpaceData(activeSpace.id, filter);
         renderAll();
@@ -2336,7 +2343,14 @@
         table = 'debts';
       }
       if (!hasCloudSession()) throw new Error('Bạn cần đăng nhập trước khi lưu dữ liệu.');
-      if (transfer) {
+      if (transfer && editingItem) {
+        const { error } = await supabaseClient.rpc('update_account_transfer', {
+          p_space_id:activeSpace.id, p_transfer_id:editingItem.id.slice('transfer-'.length),
+          p_source_id:transfer.sourceId, p_destination_id:transfer.destinationId,
+          p_amount:amount, p_note:$('#noteInput').value.trim(), p_occurred_at:transactionDate,
+        });
+        if (error) throw error;
+      } else if (transfer) {
         const { error } = await supabaseClient.rpc('record_account_transfer', {
           p_space_id:activeSpace.id, p_movement_type:'transfer',
           p_source_kind:'asset', p_source_id:transfer.sourceId,
