@@ -1193,3 +1193,6 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
   .period-table td { display: flex; justify-content: space-between; gap: 12px; }
   .period-table td::before { content: attr(data-label); color: var(--muted); }
 }
+
+/* Icon dạng nét trong danh sách: không có rule này SVG sẽ bị tô đen đặc */
+.transaction-row .icon svg, .item-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
