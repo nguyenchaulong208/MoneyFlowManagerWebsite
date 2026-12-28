@@ -430,33 +430,28 @@ test('an account history selection renders signed movement and its cumulative ba
         }],
         error: null,
       }],
-      list_account_balance_history: [{
+      list_account_ledger: [{
         data: [{
-          id: 'movement-1', amount: '-500', movement_type: 'transaction', note: 'Ăn trưa',
-          occurred_at: '2026-12-01T05:00:00Z', created_at: '2026-12-01T05:00:00Z',
-          running_balance: '9500',
+          id: 'movement-1', amount: '-500', movement_type: 'purchase', note: 'Ăn trưa',
+          occurred_at: '2026-12-01T05:00:00Z', running_balance: '9500', adjustment_before: '0', transaction: null,
         }],
         error: null,
       }],
     },
   });
   await flushPromises();
-  assert.match(app.elements.get('#accountHistoryAccount').innerHTML, /Ví tiền/);
+  assert.match(app.elements.get('#ledgerAccount').innerHTML, /Ví tiền/);
 
-  app.change('#accountHistoryAccount', 'asset:cash-1');
+  app.change('#ledgerAccount', 'asset:cash-1');
   await flushPromises();
 
-  const html = app.elements.get('#accountHistoryContent').innerHTML;
-  assert.match(html, /Số dư lũy kế/);
+  const html = app.elements.get('#transactionList').innerHTML;
+  assert.match(html, /Số dư: <b>9\.500 ₫/);
   assert.match(html, /Ăn trưa/);
   assert.match(html, /−500 ₫/);
-  assert.match(html, /9\.500 ₫/);
   assert.deepEqual(
-    JSON.parse(JSON.stringify(app.rpcCalls.find(({ name }) => name === 'list_account_balance_history').args)),
-    {
-      p_space_id: 'space-1', p_account_kind: 'asset', p_account_id: 'cash-1',
-      p_before_occurred_at: null, p_before_created_at: null, p_before_id: null, p_limit: 51,
-    },
+    JSON.parse(JSON.stringify(app.rpcCalls.find(({ name }) => name === 'list_account_ledger').args)),
+    { p_space_id: 'space-1', p_account_kind: 'asset', p_account_id: 'cash-1', p_offset: 0, p_limit: 51 },
   );
 });
 

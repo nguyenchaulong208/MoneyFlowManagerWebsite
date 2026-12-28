@@ -224,8 +224,8 @@ test('account and movement history reads are bounded and keyset-paginated', () =
   assert.match(html, /id="accountListDialog"/);
   assert.match(html, /id="loadMoreAccountList"/);
   assert.doesNotMatch(html, /id="loadMoreMovements"/);
-  assert.match(html, /id="accountHistoryAccount"/);
-  assert.match(html, /id="loadMoreAccountHistory"/);
+  assert.match(html, /id="ledgerAccount"/);
+  assert.match(html, /id="loadMoreTransactions"/);
   assert.doesNotMatch(app.slice(app.indexOf('async function loadSpaceData'), app.indexOf('function transactionPayload')), /fetchMovementPage/);
 });
 
@@ -330,13 +330,6 @@ test('analysis month picker has a styled, responsive control', () => {
   assert.match(styles, /\.analysis-period-picker input\[type="month"\] \{[^}]*min-height: 46px;[^}]*border-radius: 11px/);
   assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*?\.analysis-period-picker \{ flex-basis: 196px; margin-left: auto;/);
   assert.match(styles, /@media \(max-width: 380px\) \{[\s\S]*?\.analysis-page-heading \{ align-items: stretch; flex-direction: column;/);
-});
-
-test('account balance history stays inside a bounded scroll area', () => {
-  assert.match(styles, /\.account-history-table-wrap \{[^}]*max-height: min\(62vh, 560px\);[^}]*overflow: auto/);
-  assert.match(styles, /@media \(min-width: 681px\) \{\s*\.account-history-table thead th \{ position: sticky;/);
-  assert.match(styles, /\.account-history-table-wrap \{ max-height: min\(58dvh, 520px\); \}/);
-  assert.match(html, /id="loadMoreAccountHistory"/);
 });
 
 test('desktop account list rows wrap actions without collapsing account labels', () => {

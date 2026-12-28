@@ -132,7 +132,8 @@
             <div><p class="eyebrow">SỔ THU CHI</p><h1>Giao dịch</h1></div>
             <button class="icon-button primary" data-open-form="transaction" aria-label="Thêm giao dịch">＋</button>
           </header>
-          <article class="summary-card"><div><p>TỔNG GIAO DỊCH</p><strong id="filteredCount">0</strong><small>khoản đã ghi nhận</small></div><div class="summary-total"><p id="filteredSumLabel">DÒNG TIỀN RÒNG</p><strong id="filteredSum">0 ₫</strong></div></article>
+          <label class="account-history-picker">TÀI KHOẢN<select id="ledgerAccount" aria-label="Lọc giao dịch theo tài khoản"><option value="">Tất cả tài khoản</option></select></label>
+          <article class="summary-card" id="transactionSummaryCard"><div><p>TỔNG GIAO DỊCH</p><strong id="filteredCount">0</strong><small>khoản đã ghi nhận</small></div><div class="summary-total"><p id="filteredSumLabel">DÒNG TIỀN RÒNG</p><strong id="filteredSum">0 ₫</strong></div></article>
           <div class="filters" id="transactionFilters">
             <button class="active" data-filter="all">Tất cả</button><button data-filter="income">Thu nhập</button><button data-filter="expense">Chi tiêu</button><button data-filter="transfer">Chuyển khoản</button>
           </div>
@@ -156,11 +157,10 @@
               <button class="text-button account-list-open" id="openDebtList" type="button">Xem danh sách</button>
             </article>
           </div>
-          <section class="account-history-section" id="accountHistorySection" aria-labelledby="accountHistoryTitle">
-            <div class="section-heading"><div><h2 id="accountHistoryTitle">Lịch sử số dư theo tài khoản</h2><p id="accountHistoryBalance"></p></div></div>
-            <label class="account-history-picker">TÀI KHOẢN<select id="accountHistoryAccount" aria-label="Chọn tài khoản xem lịch sử số dư"><option value="">Chọn tài khoản</option></select></label>
-            <div id="accountHistoryContent"></div>
-            <button class="secondary-button load-more-button" id="loadMoreAccountHistory" type="button" hidden>Tải thêm lịch sử</button>
+          <section class="account-history-section" aria-labelledby="periodSummaryTitle">
+            <div class="section-heading"><div><h2 id="periodSummaryTitle">Tổng hợp số dư trong kỳ</h2></div>
+              <label class="analysis-period-picker">KỲ<input id="assetPeriodInput" type="month" aria-label="Chọn tháng tổng hợp số dư" /></label></div>
+            <div id="periodSummary"></div>
           </section>
         </section>
 

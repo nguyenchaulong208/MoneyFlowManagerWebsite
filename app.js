@@ -19,7 +19,11 @@
   const STARTUP_TIMEOUT_MS = 15000;
   let data = emptyData();
   let accountHistoryRequestId = 0;
-  let accountHistory = { account: null, kind: null, movements: [], hasMore: false, cursor: null, loading: false, error: '' };
+  let ledger = emptyLedger();
+  let periodRows = [];
+  let periodError = '';
+  let periodRequestId = 0;
+  function emptyLedger() { return { key: '', spaceId: null, rows: [], hasMore: false, loading: false, error: '' }; }
   let accountListKind = 'asset';
   let filter = 'all';
   let formMode = 'transaction';
@@ -207,46 +211,132 @@
     return fetchTransactionPage(spaceId, cursor, transactionTypeFilter, limit, 'list_visible_space_transactions');
   }
 
-  async function openAccountHistory(kind, accountId) {
-    const accounts = kind === 'asset' ? data.assets : data.debts;
-    const account = accounts.find((item) => item.id === accountId);
-    if (!account || !activeSpace) return;
+  // Lịch sử biến động của một tài khoản, hiển thị ngay trên trang Giao dịch.
+  async function loadLedger(key, { append = false } = {}) {
+    if (!activeSpace) return;
     const requestId = ++accountHistoryRequestId;
-    accountHistory = { account, kind, movements: [], hasMore: false, cursor: null, loading: true, error: '' };
-    renderAccountHistory();
+    const spaceId = activeSpace.id;
+    if (!key) {
+      ledger = emptyLedger();
+      renderTransactions();
+      return;
+    }
+    const rows = append ? ledger.rows : [];
+    ledger = { key, spaceId, rows, hasMore: false, loading: true, error: '' };
+    renderTransactions();
+    const separator = key.indexOf(':');
     try {
-      const page = await fetchAccountHistoryPage(activeSpace.id, kind, accountId, null);
+      const { data: result, error } = await rpcWithName('list_account_ledger', {
+        p_space_id: spaceId,
+        p_account_kind: key.slice(0, separator),
+        p_account_id: key.slice(separator + 1),
+        p_offset: rows.length,
+        p_limit: 51,
+      });
       if (requestId !== accountHistoryRequestId) return;
-      accountHistory = { ...accountHistory, ...page, loading: false };
+      if (error) throw error;
+      const page = result.slice(0, 50).map((item) => ({
+        ...item,
+        amount: financialNumber(item.amount, 'biến động.amount'),
+        running_balance: financialNumber(item.running_balance, 'biến động.running_balance'),
+        adjustment_before: financialNumber(item.adjustment_before, 'biến động.adjustment_before'),
+        transaction: item.transaction ? normalizeTransaction(item.transaction) : null,
+      }));
+      ledger = { key, spaceId, rows: [...rows, ...page], hasMore: result.length > 50, loading: false, error: '' };
     } catch (error) {
       if (requestId !== accountHistoryRequestId) return;
-      accountHistory = { ...accountHistory, loading: false, error: friendlyError(error) };
+      ledger = { ...ledger, loading: false, error: friendlyError(error) };
     }
-    renderAccountHistory();
+    renderTransactions();
   }
 
-  async function loadMoreAccountHistory() {
-    if (!activeSpace || !accountHistory.account || !accountHistory.cursor || !accountHistory.hasMore || accountHistory.loading) return;
-    const requestId = accountHistoryRequestId;
-    accountHistory.loading = true;
-    renderAccountHistory();
+  const signedMoney = (value) => `${value >= 0 ? '+' : '−'}${formatMoney(Math.abs(value))}`;
+
+  function ledgerRow(row) {
+    const note = row.adjustment_before
+      ? `<details class="ledger-adjustment"><summary>Có điều chỉnh số dư</summary>Số dư được chỉnh tay ${signedMoney(row.adjustment_before)} ngay trước hoặc tại dòng này.</details>`
+      : '';
+    const balance = `<div class="ledger-balance">Số dư: <b>${formatMoney(row.running_balance)}</b></div>`;
+    if (row.transaction) return `<div class="ledger-entry">${transactionRow(row.transaction)}${balance}${note}</div>`;
+    const labels = { opening: 'Số dư ban đầu', purchase: 'Mua tài sản', transfer: 'Chuyển khoản', borrowing: 'Vay mới', repayment: 'Trả nợ', restore_adjustment: 'Điều chỉnh khôi phục' };
+    const date = new Date(row.occurred_at).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `<div class="ledger-entry"><div class="transaction-row"><span class="transaction-main"><b>${escapeHtml(row.note || labels[row.movement_type] || row.movement_type)}</b><small>${escapeHtml(labels[row.movement_type] || 'Biến động')} · ${escapeHtml(date)}</small></span><span class="transaction-amount">${signedMoney(row.amount)}</span></div>${balance}${note}</div>`;
+  }
+
+  function renderLedger() {
+    const select = $('#ledgerAccount');
+    select.innerHTML = '<option value="">Tất cả tài khoản</option>' + [
+      ...data.assets.map((account) => ({ account, kind: 'asset' })),
+      ...data.debts.map((account) => ({ account, kind: 'liability' })),
+    ].map(({ account, kind }) => `<option value="${kind}:${escapeHtml(account.id)}">${kind === 'asset' ? 'Tài sản' : 'Khoản phải trả'} · ${escapeHtml(account.name)}</option>`).join('');
+    select.value = ledger.key;
+    $('#transactionFilters').hidden = Boolean(ledger.key);
+    $('#transactionSummaryCard').hidden = Boolean(ledger.key);
+    if (!ledger.key) return false;
+    const status = ledger.error
+      ? `<p class="account-history-status form-error" role="alert">Không thể tải lịch sử: ${escapeHtml(ledger.error)}</p>`
+      : ledger.loading ? '<p class="account-history-status" role="status">Đang tải…</p>'
+        : ledger.rows.length ? '' : empty('Chưa có biến động số dư');
+    $('#transactionList').innerHTML = ledger.rows.map(ledgerRow).join('') + status;
+    $('#loadMoreTransactions').hidden = ledger.loading || !ledger.hasMore;
+    return true;
+  }
+
+  // Tổng hợp số dư theo tháng cho trang Tài sản & nợ.
+  function summaryMonth() {
+    const input = $('#assetPeriodInput');
+    const now = new Date();
+    if (!input.value) input.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const [year, month] = input.value.split('-').map(Number);
+    return { start: new Date(year, month - 1, 1).toISOString(), end: new Date(year, month, 1).toISOString() };
+  }
+
+  async function loadPeriodSummary() {
+    if (!activeSpace) return;
+    const requestId = ++periodRequestId;
+    const period = summaryMonth();
     try {
-      const page = await fetchAccountHistoryPage(
-        activeSpace.id, accountHistory.kind, accountHistory.account.id, accountHistory.cursor,
-      );
-      if (requestId !== accountHistoryRequestId) return;
-      accountHistory.movements.push(...page.movements);
-      accountHistory.hasMore = page.hasMore;
-      accountHistory.cursor = page.cursor;
+      const { data: result, error } = await rpcWithName('get_account_period_summary', {
+        p_space_id: activeSpace.id, p_start: period.start, p_end: period.end,
+      });
+      if (requestId !== periodRequestId) return;
+      if (error) throw error;
+      periodRows = result.map((row) => ({
+        ...row,
+        opening: financialNumber(row.opening, 'đầu kỳ'),
+        increase: financialNumber(row.increase, 'tăng'),
+        decrease: financialNumber(row.decrease, 'giảm'),
+        closing: financialNumber(row.closing, 'cuối kỳ'),
+      }));
+      periodError = '';
     } catch (error) {
-      if (requestId !== accountHistoryRequestId) return;
-      accountHistory.error = friendlyError(error);
-    } finally {
-      if (requestId === accountHistoryRequestId) {
-        accountHistory.loading = false;
-        renderAccountHistory();
-      }
+      if (requestId !== periodRequestId) return;
+      periodRows = [];
+      periodError = friendlyError(error);
     }
+    renderPeriodSummary();
+  }
+
+  function renderPeriodSummary() {
+    const box = $('#periodSummary');
+    if (periodError) {
+      box.innerHTML = `<p class="account-history-status form-error" role="alert">Không thể tải tổng hợp: ${escapeHtml(periodError)}</p>`;
+      return;
+    }
+    const group = (kind, title) => {
+      const rows = periodRows.filter((row) => row.account_kind === kind);
+      if (!rows.length) return '';
+      const total = rows.reduce((sum, row) => {
+        ['opening', 'increase', 'decrease', 'closing'].forEach((field) => { sum[field] += row[field]; });
+        return sum;
+      }, { opening: 0, increase: 0, decrease: 0, closing: 0 });
+      const cells = (row) => `<td data-label="Đầu kỳ">${formatMoney(row.opening)}</td><td data-label="Tăng" class="positive">${formatMoney(row.increase)}</td><td data-label="Giảm" class="negative">${formatMoney(row.decrease)}</td><td data-label="Cuối kỳ"><b>${formatMoney(row.closing)}</b></td>`;
+      return `<tbody><tr class="period-group"><th scope="rowgroup">${title}</th>${cells(total)}</tr>${rows.map((row) => `<tr><th scope="row"><button type="button" class="text-button" data-account-history-kind="${kind}" data-account-history-id="${escapeHtml(row.account_id)}">${escapeHtml(row.account_name)}</button></th>${cells(row)}</tr>`).join('')}</tbody>`;
+    };
+    const body = group('asset', 'Tài sản') + group('liability', 'Khoản phải trả');
+    box.innerHTML = body
+      ? `<table class="period-table"><thead><tr><th scope="col">Tài khoản</th><th scope="col">Số dư đầu kỳ</th><th scope="col">Phát sinh tăng</th><th scope="col">Phát sinh giảm</th><th scope="col">Số dư cuối kỳ</th></tr></thead>${body}</table>`
+      : '<p class="account-history-status">Chưa có tài khoản.</p>';
   }
 
   function transactionLegs(item) {
@@ -406,6 +496,7 @@
     $('#filteredSumLabel').textContent = filter === 'transfer' ? 'TỔNG CHUYỂN KHOẢN' : 'DÒNG TIỀN RÒNG';
     $('#filteredSum').textContent = (sum >= 0 ? '+' : '−') + formatMoney(Math.abs(sum));
     $('#filteredSum').style.color = sum >= 0 ? 'var(--primary)' : 'var(--danger)';
+    if (renderLedger()) return;
     $('#transactionList').innerHTML = data.transactions.length
       ? data.transactions.map((item) => transactionRow(item)).join('')
       : empty(filter === 'all' ? 'Chưa có giao dịch' : `Chưa có ${filter === 'income' ? 'thu nhập' : 'chi tiêu'}`);
@@ -450,15 +541,7 @@
     $('#openAssetList').hidden = !data.assets.length && !data.hasMoreAssets;
     $('#openDebtList').hidden = !data.debts.length && !data.hasMoreDebts;
     if ($('#accountListDialog').open) renderAccountList();
-    const selectedAccount = accountHistory.account
-      ? `${accountHistory.kind}:${accountHistory.account.id}`
-      : $('#accountHistoryAccount').value;
-    $('#accountHistoryAccount').innerHTML = '<option value="">Chọn tài khoản</option>' + [
-      ...data.assets.map((account) => ({ account, kind: 'asset' })),
-      ...data.debts.map((account) => ({ account, kind: 'liability' })),
-    ].map(({ account, kind }) => `<option value="${kind}:${escapeHtml(account.id)}">${kind === 'asset' ? 'Tài sản' : 'Khoản phải trả'} · ${escapeHtml(account.name)}</option>`).join('');
-    $('#accountHistoryAccount').value = selectedAccount;
-    renderAccountHistory();
+    renderPeriodSummary();
   }
 
   function renderAccountList() {
@@ -469,36 +552,6 @@
       ? accounts.map((account) => renderAccountRow(account, accountListKind, true)).join('')
       : empty(isAsset ? 'Chưa có tài sản' : 'Chưa có khoản phải trả');
     $('#loadMoreAccountList').hidden = !(isAsset ? data.hasMoreAssets : data.hasMoreDebts);
-  }
-
-  function renderAccountHistory() {
-    const { account, kind, movements, loading, error } = accountHistory;
-    $('#accountHistoryTitle').textContent = account ? `Lịch sử số dư · ${account.name}` : 'Lịch sử số dư theo tài khoản';
-    $('#accountHistoryBalance').textContent = account
-      ? `Số dư hiện tại: ${formatMoney(kind === 'asset' ? account.value : account.amount)}`
-      : '';
-    const body = $('#accountHistoryContent');
-    if (!account) {
-      body.innerHTML = '';
-      $('#loadMoreAccountHistory').hidden = true;
-      return;
-    }
-    if (loading) {
-      body.innerHTML = '<p class="account-history-status" role="status">Đang tải lịch sử số dư…</p>';
-    } else if (error) {
-      body.innerHTML = `<p class="account-history-status form-error" role="alert">Không thể tải lịch sử: ${escapeHtml(error)}</p>`;
-    } else if (!movements.length) {
-      body.innerHTML = '<p class="account-history-status">Chưa có biến động số dư.</p>';
-    } else {
-      const labels = { opening:'Số dư ban đầu', adjustment:'Điều chỉnh', purchase:'Mua tài sản', transfer:'Chuyển khoản', borrowing:'Vay mới', repayment:'Trả nợ', transaction:'Giao dịch', transaction_reversal:'Đảo giao dịch', restore_adjustment:'Điều chỉnh khôi phục' };
-      const movementNotes = { 'Balance edit via legacy client': 'Cập nhật số dư' };
-      body.innerHTML = `<div class="account-history-table-wrap" role="region" aria-label="Lịch sử số dư ${escapeHtml(account.name)}" tabindex="0"><table class="account-history-table"><thead><tr><th scope="col">Thời điểm</th><th scope="col">Biến động</th><th scope="col">Tăng / giảm</th><th scope="col">Số dư lũy kế</th></tr></thead><tbody>${movements.map((movement) => {
-        const date = new Date(movement.occurred_at).toLocaleString('vi-VN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const amount = financialNumber(movement.amount, 'biến động.amount');
-        return `<tr><td data-label="Thời điểm">${escapeHtml(date)}</td><td data-label="Biến động">${escapeHtml(labels[movement.movement_type] || movement.movement_type)}${movement.note ? `<small>${escapeHtml(movementNotes[movement.note] || movement.note)}</small>` : ''}</td><td data-label="Tăng / giảm" class="${amount < 0 ? 'negative' : 'positive'}">${amount >= 0 ? '+' : '−'}${formatMoney(Math.abs(amount))}</td><td data-label="Số dư lũy kế" class="history-running-balance">${formatMoney(movement.running_balance)}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
-    }
-    $('#loadMoreAccountHistory').hidden = loading || !accountHistory.hasMore;
   }
 
   function renderAnalysis() {
@@ -645,7 +698,15 @@
     $('#readonlyNotice').hidden = !readOnly;
   }
 
-  function renderAll() { applySpaceMode(); renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
+  // Dữ liệu vừa tải lại thì tải lại cả lịch sử đang lọc và bảng tổng hợp kỳ.
+  function refreshDerived() {
+    if (!data.needsDerived) return;
+    data.needsDerived = false;
+    void loadPeriodSummary();
+    if (ledger.key) void loadLedger(ledger.key);
+  }
+
+  function renderAll() { refreshDerived(); applySpaceMode(); renderOverview(); renderTransactions(); renderAssets(); renderAnalysis(); renderCategoryManager(); renderFinanceTypeManager(); }
 
   function setCloudStatus(message, isError = false) {
     const notice = $('#cloudStatus');
@@ -796,7 +857,8 @@
         list_space_assets: '20261127010000',
         list_space_liabilities: '20261127010000',
         list_space_balance_movements: '20261127010000',
-        list_account_balance_history: '20261203000000',
+        list_account_ledger: '20261228000000',
+        get_account_period_summary: '20261228000000',
         list_space_liquid_assets: '20261127120000',
         get_space_financial_summary_v2: '20261127120000',
         list_shareable_accounts: '20261201000000',
@@ -1115,33 +1177,6 @@
     return { movements, hasMore, cursor: hasMore && last ? { createdAt: last.created_at, id: last.id } : null };
   }
 
-  async function fetchAccountHistoryPage(spaceId, kind, accountId, cursor, limit = 50) {
-    const { data: result, error } = await rpcWithName('list_account_balance_history', {
-      p_space_id: spaceId,
-      p_account_kind: kind,
-      p_account_id: accountId,
-      p_before_occurred_at: cursor?.occurredAt || null,
-      p_before_created_at: cursor?.createdAt || null,
-      p_before_id: cursor?.id || null,
-      p_limit: limit + 1,
-    });
-    if (error) throw error;
-    const hasMore = result.length > limit;
-    const movements = result.slice(0, limit).map((item) => ({
-      ...item,
-      amount: financialNumber(item.amount, 'biến động.amount'),
-      running_balance: financialNumber(item.running_balance, 'biến động.running_balance'),
-    }));
-    const last = movements[movements.length - 1];
-    return {
-      movements,
-      hasMore,
-      cursor: hasMore && last ? {
-        occurredAt: last.occurred_at, createdAt: last.created_at, id: last.id,
-      } : null,
-    };
-  }
-
   async function reloadTransactions(transactionTypeFilter = filter) {
     const page = await fetchVisibleTransactionPage(activeSpace.id, null, transactionTypeFilter);
     data.transactions = page.transactions;
@@ -1152,8 +1187,12 @@
 
   async function loadSpaceData(spaceId, transactionTypeFilter = 'all') {
     accountHistoryRequestId += 1;
-    accountHistory = { account: null, kind: null, movements: [], hasMore: false, cursor: null, loading: false, error: '' };
-    $('#accountHistoryAccount').value = '';
+    // Giữ tài khoản đang lọc khi tải lại cùng không gian (sau khi thêm, sửa, xóa).
+    const ledgerKey = ledger.spaceId === spaceId ? ledger.key : '';
+    ledger = emptyLedger();
+    periodRows = [];
+    periodError = '';
+    if (ledgerKey) ledger = { ...emptyLedger(), key: ledgerKey, spaceId, loading: true };
     const period = reportPeriod();
     const [transactionPage, recentPage, visibleTransactionSummaryResult, assets, debts, liquidAssets, categories, financeTypes, summaryV2, comparison] = await Promise.all([
         fetchVisibleTransactionPage(spaceId, null, transactionTypeFilter),
@@ -1248,6 +1287,7 @@
         ? comparisonCurrentNet - financialNumber(cmp.net_variance, 'comparison.net_variance')
         : 0;
     return {
+      needsDerived: true,
       transactions: transactionPage.transactions,
       recentTransactions: recentPage.transactions,
       visibleTransactionSummary: {
@@ -1703,8 +1743,8 @@
     if (error?.code === 'PGRST202' && ['list_shareable_accounts', 'set_account_share'].includes(error?.rpcName)) {
       return 'Database chưa có tính năng chia sẻ tài khoản. Hãy chạy migration 20261201000000_shared_accounts.sql trên Supabase.';
     }
-    if (error?.code === 'PGRST202' && error?.rpcName === 'list_account_balance_history') {
-      return 'Database chưa có lịch sử số dư theo tài khoản. Hãy chạy migration 20261203000000_account_balance_history.sql trên Supabase.';
+    if (error?.code === 'PGRST202' && error?.rpcName === 'list_account_ledger') {
+      return 'Database chưa có lịch sử theo tài khoản. Hãy chạy migration 20261228000000_reversal_log_and_ledger.sql trên Supabase.';
     }
     if (/Linked account must belong to the transaction space|belongs to another space/.test(message)) {
       return 'Tài khoản này không còn được chia sẻ vào không gian hiện tại.';
@@ -1759,7 +1799,8 @@
   function editItem(kind, id) {
     if (isReadOnlySpace()) return;
     const collection = kind === 'transaction' ? data.transactions : kind === 'asset' ? data.assets : data.debts;
-    const item = collection.find((entry) => entry.id === id);
+    const item = collection.find((entry) => entry.id === id)
+      || (kind === 'transaction' ? ledger.rows.find((row) => row.transaction?.id === id)?.transaction : null);
     if (!item) return;
     openForm(kind);
     editingItem = item;
@@ -1948,17 +1989,8 @@
     formatMoneyInput(event.currentTarget);
     if (formMode === 'transaction') updateTransactionPreview();
   });
-  $('#accountHistoryAccount').addEventListener('change', (event) => {
-    const [kind, ...idParts] = event.target.value.split(':');
-    const accountId = idParts.join(':');
-    if (!accountId) {
-      accountHistoryRequestId += 1;
-      accountHistory = { account: null, kind: null, movements: [], hasMore: false, cursor: null, loading: false, error: '' };
-      renderAccountHistory();
-      return;
-    }
-    void openAccountHistory(kind, accountId);
-  });
+  $('#ledgerAccount').addEventListener('change', (event) => { void loadLedger(event.target.value); });
+  $('#assetPeriodInput').addEventListener('change', () => { void loadPeriodSummary(); });
   $('#analysisPeriodInput').addEventListener('change', async () => {
     if (!activeSpace) return;
     try {
@@ -1984,6 +2016,10 @@
     if ($('#financeTypeLiquidInput').disabled) $('#financeTypeLiquidInput').checked = false;
   });
   $('#loadMoreTransactions').addEventListener('click', async () => {
+    if (ledger.key) {
+      if (ledger.hasMore && !ledger.loading) await loadLedger(ledger.key, { append: true });
+      return;
+    }
     if (!activeSpace || !data.transactionCursor || !data.hasMoreTransactions) return;
     $('#loadMoreTransactions').disabled = true;
     try {
@@ -2025,7 +2061,6 @@
     }
   }
   $('#loadMoreAccountList').addEventListener('click', () => void loadMoreAccounts(accountListKind));
-  $('#loadMoreAccountHistory').addEventListener('click', () => void loadMoreAccountHistory());
 
   $('#categoryForm').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -2086,9 +2121,8 @@
     if (accountHistoryButton) {
       const { accountHistoryKind: kind, accountHistoryId: id } = accountHistoryButton.dataset;
       $('#accountListDialog').close();
-      $('#accountHistoryAccount').value = `${kind}:${id}`;
-      void openAccountHistory(kind, id);
-      $('#accountHistorySection').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      navigate('transactions');
+      void loadLedger(`${kind}:${id}`);
     } else if (edit) {
       if (edit.closest('#accountListDialog')) $('#accountListDialog').close();
       editItem(edit.dataset.editKind, edit.dataset.editId);

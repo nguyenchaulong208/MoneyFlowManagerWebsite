@@ -1165,3 +1165,31 @@ form input:focus-visible, form select:focus-visible { border-color: var(--focus)
 .space-readonly [data-delete-asset],
 .space-readonly [data-delete-debt],
 .space-readonly [data-delete-transaction] { display: none !important; }
+
+/* Lịch sử theo tài khoản trên trang Giao dịch */
+.ledger-entry { border-bottom: 1px solid var(--line); }
+.ledger-entry:last-of-type { border-bottom: 0; }
+.ledger-entry .transaction-row { border-bottom: 0; min-height: 60px; }
+.ledger-balance { padding: 0 0 8px; color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.ledger-adjustment { padding: 0 0 8px; color: var(--muted); font-size: 12px; }
+.ledger-adjustment summary { cursor: pointer; }
+
+/* Tổng hợp số dư trong kỳ */
+#periodSummary { overflow-x: auto; }
+.period-table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 13px; font-variant-numeric: tabular-nums; }
+.period-table th, .period-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.period-table th:first-child { text-align: left; white-space: normal; }
+.period-table thead th { color: var(--muted); font-size: 12px; }
+.period-table tbody th { font-weight: 500; }
+.period-table .period-group { background: var(--surface-soft); font-weight: 700; }
+.period-table .period-group th { font-weight: 700; }
+.period-table .positive { color: var(--positive); }
+.period-table .negative { color: var(--danger); }
+@media (max-width: 700px) {
+  .period-table, .period-table tbody, .period-table tr, .period-table th, .period-table td { display: block; }
+  .period-table thead { display: none; }
+  .period-table tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .period-table th, .period-table td { padding: 4px 14px; border: 0; }
+  .period-table td { display: flex; justify-content: space-between; gap: 12px; }
+  .period-table td::before { content: attr(data-label); color: var(--muted); }
+}
